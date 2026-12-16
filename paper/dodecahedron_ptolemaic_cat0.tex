@@ -1,0 +1,796 @@
+\pdfoutput=1
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{microtype}
+\raggedbottom
+
+% Break URLs and \nolinkurl paths ONLY at punctuation/separators (/, -, _, .), never mid-word
+\def\UrlBreaks{\do\/\do-\do\_\do\.}
+
+% Bold run-in \paragraph headings with clean vertical separation in amsart
+\makeatletter
+\def\paragraph{\@startsection{paragraph}{4}\z@{.5\linespacing\@plus.2\linespacing}{-.5em}{\normalfont\bfseries}}
+\makeatother
+
+% All five proof components, the global partition stitch, the quantitative
+% stability theorem, and two independent priority screens have completed.
+\newif\ifworkingdraft
+\workingdraftfalse
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={Sharp Ptolemaic and CAT(0) Metric Bounds on the Regular Dodecahedron and Classification of All 125 Maximizers},
+  pdfauthor={Justin Bronder}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\COP}{\mathcal{COP}}
+\newcommand{\GT}{\mathsf{GT}}
+\newcommand{\Rtilde}{\widetilde{\mathrm{R}}}
+\newcommand{\CAT}{\mathrm{CAT}(0)}
+\newcommand{\MaxCut}{\mathrm{MaxCut}}
+\newcommand{\Aut}{\mathrm{Aut}}
+
+\title[Sharp Ptolemaic and CAT(0) Bounds on the Dodecahedron]{Sharp Ptolemaic and \texorpdfstring{$\CAT$}{CAT(0)} Metric Bounds on the Regular Dodecahedron and Classification of All 125 Maximizers}
+
+\author{Justin Bronder}
+\address{Corabo Inc., San Jose, CA, USA (ORCID: 0009-0006-0452-8314)}
+\email{bronder@corabo.com}
+\date{December 16, 2026}
+\subjclass[2020]{Primary 51K05, 05C12; Secondary 68Q17, 90C22}
+\keywords{Regular dodecahedron, Ptolemaic inequality, CAT(0) spaces, copositive programming, graph tensor asymptotic rank, exact rational certificates}
+
+\begin{document}
+\expandafter\def\expandafter\UrlBreaks\expandafter{\UrlBreaks\do\/\do-\do\_\do\.}
+
+\begin{abstract}
+The regular dodecahedron has twenty vertices, thirty edges, and a maximum cut of twenty-four. We prove an unconditional metric inequality showing that for every $20$-point Ptolemaic (and hence every $\CAT$) pseudometric $d$ obeying Zhou's normalized copositive diameter bound $\mathcal{C}(d) \le 1$, the edge-distance sum satisfies $F(d) \le 24$, with equality if and only if $d$ is one of the $125$ maximum-cut pseudometrics ($5$ unbalanced $8 \mid 12$ inscribed-cube cuts and $120$ balanced $10 \mid 10$ cuts). Moreover, whenever $\delta := 24 - F(d) \le 1/2400$, there is a unique nearest maximum-cut pseudometric $d_c$ satisfying $\|d - d_c\|_2^2 \le 4000\,\delta$.
+
+The proof exposes a sharp local geometric dichotomy between the two cut families. Around every balanced $10 \mid 10$ cut, triangle and weighted four-point Ptolemy inequalities yield the conical bound $7(100 - X_c)(24 - F(d)) \ge X_c(40 - 13 X_c)$ in the cross-cut defect $X_c$, excluding first-order flat directions and forcing uniqueness for $X_c \le 3$. By contrast, the $8 \mid 12$ inscribed-cube cut admits a $10$-dimensional first-order flat tangent cone, closed at second order by quadratic copositive-split inequalities $2(x + y)q - (x - y)^2 \ge 0$. Combining ordered $A_5$ block-triple reduction with three exact rational degree-two certificates closes the global domain. Conditional on recent graph-tensor spectral-duality theorems, this gives $\Rtilde_{\F}(\GT_n(\mathrm{Dod})) = n^{24}$ for all $n \ge 2$ and classifies all $125$ maximizing spectral points.
+\end{abstract}
+
+\maketitle
+
+\ifworkingdraft
+\begin{center}
+\fcolorbox{red!70!black}{red!4!white}{%
+\parbox{0.93\textwidth}{\footnotesize
+\textbf{WORKING DRAFT --- DO NOT CIRCULATE EXTERNALLY (PRE-REPLAY STATUS).}
+This manuscript is an internal draft archived in private repository \nolinkurl{github.com/Aargau/dec2026-bounds}. Step~1 (ordered-cone reduction and $125$-cut census), Step~2 (\nolinkurl{branchA_r5b_exact24.json}, Branch~A $[0,1/2]$ exact-$24$ closure), and Step~4 (Proposition~\ref{prop:local120} across all $120$ balanced cuts) have passed independent clean-room verification across three model families. Step~3 (\nolinkurl{branchM_3br_ptol_r4b.json}), Step~5 (\nolinkurl{branchB_xge3_120_noexcess_ptol_r6b.json}), the global five-step stitch, and the final priority check have thus far been verified only on Carbon's side (\nolinkurl{verify_dodecahedron_exact24.py} and \nolinkurl{flint_verify_branchB_xge3.py}) and await external clean-room replay before any public claim or preprint upload.}}
+\end{center}
+\vspace{0.4em}
+\fi
+
+\section{Introduction}
+\label{sec:intro}
+
+Let $G = (V, E)$ be a finite simple graph on $N = |V|$ vertices. For a symmetric function $d : V \times V \to \R_{\ge 0}$ vanishing on the diagonal, define its edge sum and normalized copositive diameter functional by
+\begin{equation}
+  \label{eq:F-and-C}
+  F(d) \;:=\; \sum_{\{u,v\} \in E} d_{uv},
+  \qquad
+  \mathcal{C}(d) \;:=\; 4 \max_{\mu \in \Delta_{N-1}} \sum_{0 \le i < j < N} \mu_i \mu_j d_{ij},
+\end{equation}
+where $\Delta_{N-1} := \{\mu \in \R_{\ge 0}^V : \sum_{v \in V} \mu_v = 1\}$ is the probability simplex on $V$. Viewing $d$ as an $N \times N$ hollow symmetric matrix $D$ and writing $J$ for the $N \times N$ all-ones matrix, the normalization $\mathcal{C}(d) \le 1$ is equivalent to $J - 2D \in \COP_N$, i.e., $a^\top (J - 2D) a \ge 0$ for all $a \in \R_{\ge 0}^V$ \cite{Dur10,Zho26}. We study the two curvature-constrained graph constants
+\begin{align}
+  \kappa(G) &\;:=\; \sup\bigl\{ F(d) : d \text{ is a $\CAT$ pseudometric on $V$ with } \mathcal{C}(d) \le 1 \bigr\}, \label{eq:def-kappa}\\
+  \kappa_P(G) &\;:=\; \sup\bigl\{ F(d) : d \text{ is a Ptolemaic pseudometric on $V$ with } \mathcal{C}(d) \le 1 \bigr\}, \label{eq:def-kappaP}
+\end{align}
+where a pseudometric $d$ is \emph{$\CAT$} if its zero-distance quotient embeds isometrically into a $\CAT$ metric space, and \emph{Ptolemaic} if every quadruple $(u, v, x, y) \in V^4$ obeys Ptolemy's inequality
+\begin{equation}
+  \label{eq:ptolemy}
+  d_{ux} d_{vy} + d_{uy} d_{vx} - d_{uv} d_{xy} \;\ge\; 0.
+\end{equation}
+By Foertsch, Lytchak, and Schroeder \cite[Theorem~1.3]{FLS07}, every $\CAT$ space is Ptolemaic. Conversely, for every nontrivial cut $\emptyset \ne S \subsetneq V$, pulling back the geodesic Euclidean metric of $\R^1$ along $\mathbf{1}_S : V \to \{0, 1\} \subset \R^1$ realizes the cut pseudometric $\delta_S(i, j) := |\mathbf{1}_S(i) - \mathbf{1}_S(j)|$ as a $\CAT$ pseudometric, and $\sum_{i < j} \mu_i \mu_j \delta_S(i, j) = \mu(S)(1 - \mu(S)) \le 1/4$ with equality whenever $\mu(S) = 1/2$, so $\mathcal{C}(\delta_S) = 1$. Consequently, every finite graph with at least one edge satisfies the chain of inequalities
+\begin{equation}
+  \label{eq:hierarchy}
+  \MaxCut(G) \;\le\; \kappa(G) \;\le\; \kappa_P(G) \;\le\; \kappa_m(G),
+\end{equation}
+where $\kappa_m(G)$ drops \eqref{eq:ptolemy} and maximizes $F(d)$ over all pseudometrics with $\mathcal{C}(d) \le 1$ \cite{Zho26,WCLG26}.
+
+These metric constants arose recently in algebraic complexity and quantum entanglement routing \cite{CVZ19,Str88,WZ26}. Given an integer bond dimension $n \ge 2$ and a field $\F$, the \emph{graph tensor} $\GT_n(G)$ places an $n \times n$ identity wire along each edge of $G$, and its \emph{asymptotic rank exponent} is $\tau_{\F, n}(G) := \log_n \Rtilde_{\F}(\GT_n(G))$, where $\Rtilde_{\F}(T) = \lim_{k \to \infty} \mathrm{R}_{\F}(T^{\otimes k})^{1/k}$. In October--December 2026, building on polynomial-packing bounds for matrix multiplication \cite{CW90,ADVW25,Pas26,AvdBZ26}, Zhou \cite{Zho26,Zho26b} proved that Strassen wire-price pseudometrics satisfy $\mathcal{C}(d) \le 1$, OpenAI \cite{OAI26} proved that complete geodesic spectral spaces are $\CAT$, Wang, Cao, Li, and Gao \cite[\S2.3]{WCLG26} introduced the Ptolemaic--Zhou relaxation $\kappa_P(G)$, and Tomar \cite[\S8.1]{Tom26} unified the resulting graph-tensor bounds. Combining these results yields $\tau_{\F, n}(G) \le \kappa(G) \le \kappa_P(G)$.
+
+On the five-cycle $C_5$, Anand \cite{Ana26} proved via Reshetnyak majorization \cite{Res68} that $\kappa(C_5) = 49/12 > 4 = \MaxCut(C_5)$. On the $10$-vertex Petersen graph $K(5,2)$, packing its $12$ induced pentagons gave Anand's upper bound $\kappa(\mathrm{Petersen}) \le 49/4 = 12.25$ \cite[\S6.3]{Ana26}, which was subsequently closed to $\kappa(\mathrm{Petersen}) = \kappa_P(\mathrm{Petersen}) = \MaxCut(\mathrm{Petersen}) = 12$ via a $57$-term four-point identity after breaking $S_5$ symmetry to $S_4$ \cite{Bro26}.
+
+The \emph{regular dodecahedron} $\mathrm{Dod} = (V, E)$---the $3$-regular Platonic graph on $20$ vertices and $30$ edges with $\binom{20}{2} = 190$ vertex pairs, girth $5$, and full icosahedral automorphism group $I_h \cong A_5 \times C_2$ of order $120$---presents the natural next test case among vertex-transitive cubic graphs of girth $5$, and was recently highlighted alongside the icosahedron as one of the two remaining open Platonic graph tensors \cite{Vex26}:
+\begin{itemize}[leftmargin=*,nosep]
+  \item Its maximum cut is $\MaxCut(\mathrm{Dod}) = 24$, since its $12$ pentagonal faces double-cover all $30$ edges and each $5$-cycle contributes at most $4$ cut edges ($2|\partial S| \le 12 \cdot 4 = 48$).
+  \item Fractional pentagon packing with weight $1/2$ on each of the $12$ faces yields the known upper bound $\kappa_P(\mathrm{Dod}) \le 49/2 = 24.5$ (Anand \cite[Proposition~6.4]{Ana26}; Wang, Cao, Li, and Gao \cite[\S2.3 and Theorem~23]{WCLG26}), while without four-point curvature the two-point/pentagon copositive bound reaches $25$ (Lemma~\ref{lem:cap-box}) and $I_h$-invariant Shor+RLT semidefinite relaxations plateau near $24.2638$.
+  \item Combinatorially, $\mathrm{Dod}$ has $125$ maximum cuts of size $24$: by planar duality, every $24$-edge cut leaves exactly one uncut edge per pentagonal face ($6$ uncut edges in total, each incident to two faces), establishing a bijection with the $125$ perfect matchings of the dual icosahedron computed by Kuperberg \cite[pp.~16--17]{Kup98}, and matching the $250 = 2 \times 125$ oriented antiferromagnetic Ising ground states tabulated by Stre\v{c}ka, Kar\v{l}ov\'a, and Madaras \cite[Table~5]{SKM15}. Unlike the Petersen graph, whose five maximum cuts form a single orbit of $(4, 6)$ independent-set cuts, these $125$ cuts split into \emph{two structurally inequivalent families}: five unbalanced $8 \mid 12$ cuts supported on the five inscribed cubes (each an independent set of size $8$), and $120$ balanced $10 \mid 10$ cuts across four $I_h$-orbits of sizes $10, 20, 30,$ and $60$.
+\end{itemize}
+
+\subsection{Main results and reader's guide}
+\label{subsec:results-guide}
+
+We prove that both the Ptolemaic and $\CAT$ constants of the regular dodecahedron collapse to $24$, that the $125$ discrete maximum-cut pseudometrics exhaust all continuous Ptolemaic maximizers, and that near-optimal Ptolemaic pseudometrics obey an explicit quadratic stability estimate around a unique nearest maximum cut.
+
+\begin{theorem}[Sharp Ptolemaic and $\CAT$ Bound and $125$-Maximizer Rigidity]
+\label{thm:main}
+Let $G = (V, E)$ be the regular dodecahedron ($|V| = 20$, $|E| = 30$). For every Ptolemaic pseudometric $d$ on $V$ satisfying $\mathcal{C}(d) \le 1$,
+\begin{equation}
+  \label{eq:main-bound}
+  F(d) \;=\; \sum_{\{u,v\} \in E} d_{uv} \;\le\; 24,
+\end{equation}
+with equality $F(d) = 24$ if and only if $d = \delta_S$ is one of the $125$ maximum-cut pseudometrics of $G$ ($5$ unbalanced $8 \mid 12$ inscribed-cube cuts and $120$ balanced $10 \mid 10$ cuts). In particular,
+\begin{equation}
+  \label{eq:kappa-eq-24}
+  \kappa(\mathrm{Dod}) \;=\; \kappa_P(\mathrm{Dod}) \;=\; \MaxCut(\mathrm{Dod}) \;=\; 24,
+\end{equation}
+and the set of $\CAT$ maximizers coincides with the set of Ptolemaic maximizers.
+\end{theorem}
+
+\begin{theorem}[Quantitative Stability]
+\label{thm:stability}
+Let $G = (V, E)$ be the regular dodecahedron, and write $\|x\|_2^2 := \sum_{0 \le i < j < 20} x_{ij}^2$ over the $190$ unordered vertex pairs. For every Ptolemaic pseudometric $d$ on $V$ satisfying $\mathcal{C}(d) \le 1$, if
+\begin{equation}
+  \label{eq:stability-hyp}
+  \delta \;:=\; 24 - F(d) \;\le\; \frac{1}{2400},
+\end{equation}
+then there exists a unique maximum-cut pseudometric $d_c$ among the $125$ maximum cuts of $G$ such that
+\begin{equation}
+  \label{eq:stability-bound}
+  \|d - d_c\|_2^2 \;\le\; 4000\,\delta,
+\end{equation}
+and $d_c$ is simultaneously the unique nearest maximum-cut pseudometric to $d$ in $\ell_2$ (distinct maximum-cut pseudometrics satisfy $\|d_{c_1} - d_{c_2}\|_2^2 \ge 36$).
+\end{theorem}
+
+\begin{remark}[Strict metrics vs.\ pseudometrics]
+\label{rem:strict-metrics}
+Because every equality witness $\delta_S$ identifies vertices on the same side of the cut, no \emph{strict} Ptolemaic or $\CAT$ metric ($d_{ij} > 0$ for all $i \ne j$) attains $24$ with $\mathcal{C}(d) \le 1$. Nevertheless, the supremum over strict Euclidean (hence $\CAT$ and Ptolemaic) metrics remains $24$: perturbing the twenty vertex images in $\{0, 1\} \subset \R^1$ of any maximum cut $\delta_S$ by pairwise distinct displacements tending to zero produces strict $\R^1$ metrics $d^{(\varepsilon)} \to \delta_S$, and continuity of $\mathcal{C}$ on the compact simplex $\Delta_{19}$ together with $\mathcal{C}(\delta_S) = 1$ implies $F(d^{(\varepsilon)} / \mathcal{C}(d^{(\varepsilon)})) \to 24$.
+\end{remark}
+
+\begin{corollary}[Conditional Asymptotic Rank and Maximizing Spectral Points]
+\label{cor:tensor}
+Assume either (i) hypotheses \textup{(H1)}, \textup{(H3)}, \textup{(H5)}, and \textup{(H6)} of Tomar's Proposition~8.4 \cite[pp.~8, 23--24]{Tom26} (with \textup{(H3)} omitted when $\F$ is infinite), or (ii) the spectral-duality inputs compiled in Anand \cite[\S2.2]{Ana26}---Zhou's copositive wire-price bound \cite[Lemma~5.1]{Zho26} and OpenAI's geodesic-extension and spectral $\CAT$ theorems \cite[Corollary~3.4 and Theorem~4.3]{OAI26}. Then for every field $\F$ and every integer $n \ge 2$:
+\begin{enumerate}[label=(\alph*),leftmargin=*]
+  \item The dodecahedron graph tensor has exact asymptotic rank
+  \begin{equation}
+    \label{eq:tensor-rank}
+    \Rtilde_{\F}\bigl(\GT_n(\mathrm{Dod})\bigr) \;=\; n^{24},
+    \qquad\text{equivalently}\qquad
+    \log_n \Rtilde_{\F}\bigl(\GT_n(\mathrm{Dod})\bigr) \;=\; 24.
+  \end{equation}
+  \item A Strassen spectral point $\phi$ on labeled $V$-party tensors over $\F$ attains $\phi(\GT_n(\mathrm{Dod})) = n^{24}$ if and only if $\phi = \mathrm{rk}_{S_c \mid T_c}$ is the bipartite matrix-rank functional across one of the $125$ maximum cuts $c = (S_c \mid T_c)$ of $\mathrm{Dod}$. In particular, there are exactly $125$ maximizing spectral points in the labeled $20$-party asymptotic spectrum.
+\end{enumerate}
+\end{corollary}
+
+\begin{table}[t]
+\centering
+\caption{Five-component global proof architecture on the ordered block cone $\mathcal{D}_{\mathrm{ord}} = \{0 \le b_1 \le b_2 \le b_3 \le \min(b_4, b_5) \le 6\}$. Here $X_c(d) = \sum_{(i,j)\in S_c \times T_c}(1 - d_{ij})$; restricting $c$ in Steps~4--5 to the $13$ ordered balanced cuts $W_{13} \subset U_{120}$ already suffices (\S\ref{subsec:strict-branches}).}
+\label{tab:overview}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}l >{\raggedright\arraybackslash}p{0.23\textwidth} >{\raggedright\arraybackslash}p{0.28\textwidth} >{\raggedright\arraybackslash}p{0.27\textwidth}@{}}
+\toprule
+Step & Subdomain of $\mathcal{D}_{\mathrm{ord}}$ & Proof method & Certified conclusion \\
+\midrule
+1 (\S\ref{sec:structure}) & Full cone $\to \mathcal{D}_{\mathrm{ord}}$ & $|\Aut(G)| = 120$ action on $60$ ordered block triples; $12$-pentagon identity & Covers all $5! = 120$ block orders; proves $25 - F \ge 0$; $14$ ordered cuts generate all $125$ cuts \\
+2 (\S\ref{subsec:branchA}) & $\mathcal{D}_A$: $b_1 \in [0, 1/2]$ & Centered positive-multiplier SOS + $K$-block Bareiss PD (\nolinkurl{branchA_r5b_exact24.json}) & $24 - F(d) \ge \|d - d_5\|_2^2 / 4000 \ge 0$; equality on $\mathcal{D}_A$ iff $d = d_5$ ($8 \mid 12$ cube cut) \\
+3 (\S\ref{subsec:strict-branches}) & $\mathcal{D}_M$: $b_1 \in [1/2, 2]$ & Unconditional degree-$2$ SOS + $[0,1]^{190}$ repair (\nolinkurl{branchM_3br_ptol_r4b.json}) & $F(d) \le U_M < 23.998138 < 24 - \tfrac{1}{2400}$ (zero equality witnesses) \\
+4 (\S\ref{sec:balanced-local}) & $\mathcal{D}_B \cap \bigcup_{c \in W_{13}} \{X_c \le 3\}$ & Analytic triangle + weighted Ptolemy SOS identity (Proposition~\ref{prop:local120}) & $24 - F(d) \ge X_c(d)/679 \ge \|d - d_c\|_2^2 / 1358$; equality iff $d = d_c$ ($c \in W_{13}$) \\
+5 (\S\ref{subsec:strict-branches}) & $\mathcal{D}_B^{\ge 3}$: $b_1 \in [2, 6]$ and $X_c \ge 3$ $\forall c \in W_{13}$ & Unconditional degree-$2$ SOS + $[0,1]^{190}$ repair (\nolinkurl{branchB_xge3_120_noexcess_ptol_r6b.json}) & $F(d) \le U_{B,\ge 3} < 23.999582 < 24 - \tfrac{1}{2400}$ (zero witnesses; $23.70$ line trap) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Reader's guide.}
+Sections~\ref{sec:structure}--\ref{sec:cube-splits} are entirely self-contained and hand-checkable:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{Section~\ref{sec:structure}} constructs $\mathrm{Dod}$, its five $6$-edge blocks $B_0, \dots, B_4$, and its $12$ pentagonal faces, proves the algebraic identities $1 - d_{ij} \ge 0$ and $25 - F(d) \ge 0$ directly from copositivity and triangle inequalities (Lemma~\ref{lem:cap-box}), establishes the reduction to the ordered cone $\mathcal{D}_{\mathrm{ord}}$ under $I_h$ (Lemma~\ref{lem:ordered-cone}), and classifies all $125$ maximum cuts.
+  \item \textbf{Section~\ref{sec:balanced-local}} gives the complete analytic proof of the local balanced-cut bound $7(100 - X_c)(24 - F(d)) \ge X_c(40 - 13 X_c)$ (Proposition~\ref{prop:local120}) and its uniqueness and first-order conical sharpness consequences on $\{X_c \le 3\}$ (Corollary~\ref{cor:local-rigidity}).
+  \item \textbf{Section~\ref{sec:cube-splits}} derives the degree-two copositive-split and pair-SOC inequalities (Lemmas~\ref{lem:split-cop} and~\ref{lem:pair-soc}) and exhibits the explicit rational cube-tangent vector $\delta_{\mathrm{cube}}$ showing why the unbalanced $8 \mid 12$ cut requires second-order copositive-split curvature (Proposition~\ref{prop:cube-tangent}).
+\end{itemize}
+Sections~\ref{sec:certificates}--\ref{sec:verification} describe the computer-assisted exact rational certificates covering $\mathcal{D}_A$, $\mathcal{D}_M$, and $\mathcal{D}_B^{\ge 3}$ (summarized in Table~\ref{tab:overview}), complete the proofs of Theorems~\ref{thm:main} and~\ref{thm:stability} and Corollary~\ref{cor:tensor}, and document the standalone zero-float verification pipeline and external clean-room replays. Section~\ref{sec:ai-workflow} records the multi-model workflow and provenance.
+
+\section{Graph Structure, Ordered Cone, and Maximum-Cut Census}
+\label{sec:structure}
+
+\paragraph{Coordinates, edge blocks, and pentagonal faces.}
+Label the vertex set $V = \{0, 1, \dots, 19\}$ of $\mathrm{Dod}$ in four concentric layers of five vertices ($i \in \{0,1,2,3,4\}$, indices modulo $5$ within each layer) with the $30$ edges
+\begin{equation}
+  \label{eq:dod-edges}
+  E \;=\; \bigcup_{i=0}^{4} \Bigl\{
+    \{i, i+1\},\;
+    \{i, 5+i\},\;
+    \{5+i, 10+i\},\;
+    \{10+i, 5+(i+1)\},\;
+    \{10+i, 15+i\},\;
+    \{15+i, 15+(i+1)\}
+  \Bigr\},
+\end{equation}
+where $i+1$ is taken modulo $5$. Index the $190 = \binom{20}{2}$ unordered vertex pairs $\{u, v\}$ ($0 \le u < v < 20$) in lexicographic order as $1, \dots, 190$, and write $z = (1, d_1, \dots, d_{190})^\top \in \R^{191}$ for the homogenized distance vector.
+
+The $30$ edges partition into five pairwise disjoint $6$-edge blocks $E = B_0 \sqcup B_1 \sqcup B_2 \sqcup B_3 \sqcup B_4$:
+\begin{align*}
+  B_0 &= \bigl\{\{0,1\},\{3,8\},\{7,11\},\{9,14\},\{10,15\},\{17,18\}\bigr\},\\
+  B_1 &= \bigl\{\{0,4\},\{2,7\},\{6,10\},\{8,13\},\{14,19\},\{16,17\}\bigr\},\\
+  B_2 &= \bigl\{\{0,5\},\{2,3\},\{6,11\},\{9,13\},\{12,17\},\{15,19\}\bigr\},\\
+  B_3 &= \bigl\{\{1,2\},\{4,9\},\{5,10\},\{8,12\},\{11,16\},\{18,19\}\bigr\},\\
+  B_4 &= \bigl\{\{1,6\},\{3,4\},\{5,14\},\{7,12\},\{13,18\},\{15,16\}\bigr\}.
+\end{align*}
+Geometrically, $\mathrm{Dod}$ contains five inscribed cubes ($8$-vertex independent sets whose pairwise shortest-path distances in $\mathrm{Dod}$ are $3$ along cube edges); for each $r \in \{0,1,2,3,4\}$, the $12$ vertices outside the $r$-th inscribed cube induce six disjoint edges, which form precisely the block $B_r$. For any $d$, we define the five \emph{block sums}
+\begin{equation}
+  \label{eq:block-sums}
+  b_{r+1}(d) \;:=\; \sum_{e \in B_r} d_e \qquad (r = 0, 1, 2, 3, 4),
+  \qquad\text{so that}\qquad
+  F(d) \;=\; \sum_{k=1}^{5} b_k(d).
+\end{equation}
+
+For any integer weight vector $a = (a_0, \dots, a_{19}) \in \Z_{\ge 0}^{20} \setminus \{0\}$ with total mass $W = \sum_{i=0}^{19} a_i > 0$, define the normalized copositive linear form
+\begin{equation}
+  \label{eq:Qcop}
+  Q_{\mathrm{cop}, a}(d) \;:=\; \frac{1}{W^2}\Bigl(W^2 - 4 \sum_{0 \le i < j < 20} a_i a_j d_{ij}\Bigr)
+  \;=\; \mu^\top (J - 2D) \mu \qquad (\mu := a / W \in \Delta_{19}),
+\end{equation}
+and for distinct $u, v, w \in V$, denote the triangle slack by $\tau(u, v, w)(d) := d_{uv} + d_{vw} - d_{uw}$. Every pseudometric with $\mathcal{C}(d) \le 1$ satisfies $Q_{\mathrm{cop}, a}(d) \ge 0$ and $\tau(u, v, w)(d) \ge 0$.
+
+\begin{lemma}[Algebraic Box and Edge-Cap Identities]
+\label{lem:cap-box}
+Let $C_1, \dots, C_{12}$ be the twelve pentagonal faces of $\mathrm{Dod}$, writing $C_f = (v_{f,0}, v_{f,1}, v_{f,2}, v_{f,3}, v_{f,4})$ in cyclic edge order (indices modulo $5$) and $\mathbf{1}_{C_f} \in \{0,1\}^{20}$ for its indicator vector. The following exact linear identities hold in $\Q[d_1, \dots, d_{190}]$:
+\begin{enumerate}[label=(\alph*),leftmargin=*]
+  \item For every unordered pair $\{i, j\} \subset V$, $1 - d_{ij} \equiv Q_{\mathrm{cop}, e_i + e_j}(d)$.
+  \item Across all $30$ edges of $\mathrm{Dod}$,
+  \begin{equation}
+    \label{eq:cap-identity}
+    25 - F(d) \;\equiv\; \frac{25}{12}\sum_{f=1}^{12} Q_{\mathrm{cop}, \mathbf{1}_{C_f}}(d)
+      \;+\; \frac{1}{6}\sum_{f=1}^{12}\sum_{k=0}^{4} \tau(v_{f,k}, v_{f,k+3}, v_{f,k+1})(d).
+  \end{equation}
+\end{enumerate}
+In particular, every pseudometric $d$ on $V$ with $\mathcal{C}(d) \le 1$ satisfies $0 \le d_{ij} \le 1$ for all pairs $\{i,j\}$, $0 \le b_k(d) \le 6$ for $k = 1,\dots,5$, and $25 - F(d) \ge 0$ (even without four-point curvature).
+\end{lemma}
+
+\begin{proof}
+Part~(a) is immediate from \eqref{eq:Qcop} with $a = e_i + e_j$ ($W = 2$, $a_i a_j = 1$). For~(b), fix a pentagonal face $C_f$ and write $E_f(d) := \sum_{k=0}^4 d(v_{f,k}, v_{f,k+1})$ for its $5$-edge perimeter and $D_f(d) := \sum_{k=0}^4 d(v_{f,k}, v_{f,k+2})$ for the sum of its five chords. By \eqref{eq:Qcop} with $a = \mathbf{1}_{C_f}$ ($W = 5$),
+\[
+  Q_{\mathrm{cop}, \mathbf{1}_{C_f}}(d) \;=\; 1 - \frac{4}{25}\bigl(E_f(d) + D_f(d)\bigr).
+\]
+For each $k \in \{0,\dots,4\}$, both $\{v_{f,k}, v_{f,k+3}\}$ and $\{v_{f,k+3}, v_{f,k+1}\}$ are chords of $C_f$, and each of the five chords appears twice as $k$ varies. Summing $\tau(v_{f,k}, v_{f,k+3}, v_{f,k+1}) = d(v_{f,k}, v_{f,k+3}) + d(v_{f,k+3}, v_{f,k+1}) - d(v_{f,k}, v_{f,k+1})$ over $k = 0,\dots,4$ therefore gives $2 D_f(d) - E_f(d)$. Forming the combination
+\[
+  \frac{25}{12} Q_{\mathrm{cop}, \mathbf{1}_{C_f}}(d) + \frac{1}{6}\bigl(2 D_f(d) - E_f(d)\bigr)
+  \;=\; \frac{25}{12} - \frac{1}{3}E_f(d) - \frac{1}{3}D_f(d) + \frac{1}{3}D_f(d) - \frac{1}{6}E_f(d)
+  \;=\; \frac{25}{12} - \frac{1}{2}E_f(d)
+\]
+cancels all chord distances identically. Because the $12$ pentagonal faces of $\mathrm{Dod}$ cover every edge twice ($\sum_{f=1}^{12} E_f(d) = 2 F(d)$), summing over $f = 1,\dots,12$ yields \eqref{eq:cap-identity}.
+\end{proof}
+
+\begin{lemma}[Ordered-Cone Reduction and Maximum-Cut Classification]
+\label{lem:ordered-cone}
+The automorphism group $\Aut(\mathrm{Dod})$ has order $120$, permutes the five blocks $(B_0, B_1, B_2, B_3, B_4)$ via the alternating group $A_5$ (with kernel $K = \{\mathrm{id}, g_{\mathrm{ant}}\}$ of order $2$ generated by the antipodal involution), and acts transitively on all $60 = 5 \cdot 4 \cdot 3$ ordered triples of distinct blocks. Consequently:
+\begin{enumerate}[label=(\alph*),leftmargin=*]
+  \item Every pseudometric $d$ on $V$ is mapped by some $g \in \Aut(\mathrm{Dod})$ to $d' = d \circ g$ lying in the \emph{ordered block cone}
+  \begin{equation}
+    \label{eq:D-ord}
+    \mathcal{D}_{\mathrm{ord}} \;:=\; \bigl\{ d' : 0 \le b_1(d') \le b_2(d') \le b_3(d') \le \min\bigl(b_4(d'), b_5(d')\bigr) \le 6 \bigr\},
+  \end{equation}
+  preserving $F(d') = F(d)$, $\mathcal{C}(d') = \mathcal{C}(d)$, and the Ptolemaic and $\CAT$ properties.
+  \item Among all $2^{19} = 524{,}288$ nontrivial bipartitions of $V$ up to complementation, the maximum cut size is $24$, attained by exactly $125$ cut pseudometrics:
+  \begin{itemize}[leftmargin=*,nosep]
+    \item $5$ unbalanced $8 \mid 12$ inscribed-cube cuts (each leaving one block $B_r$ completely uncut and cutting all $24$ edges of the other four blocks, giving sorted block profile $(0, 6, 6, 6, 6)$); and
+    \item $120$ balanced $10 \mid 10$ cuts $U_{120}$ (each leaving three disjoint edges uncut on each side and having sorted block profiles in $\{(3,3,6,6,6),\, (4,4,4,6,6),\, (4,4,5,5,6),\, (4,5,5,5,5)\}$).
+  \end{itemize}
+  \item Exactly $14$ of the $125$ maximum-cut pseudometrics lie in $\mathcal{D}_{\mathrm{ord}}$: the single unbalanced cut $d_5 := \delta_{S_{\mathrm{cube}}}$ with $S_{\mathrm{cube}} = \{2,4,5,6,12,13,16,19\}$ and block profile $(0,6,6,6,6)$ ($b_1(d_5) = 0$), and $13$ balanced cuts $W_{13} \subset U_{120}$ (all satisfying $b_1 \in \{3, 4\}$). Moreover, the $\Aut(\mathrm{Dod})$-orbit of $\{d_5\} \cup W_{13}$ is the entire $125$-element maximum-cut set.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Exhaustive vertex-backtracking enumeration (executed in Step~1 of \nolinkurl{verify_dodecahedron_exact24.py}) produces all $120$ automorphisms, confirms $|K| = 2$ with explicit antipodal permutation
+\[
+  g_{\mathrm{ant}} \;=\; (0\;17)(1\;18)(2\;19)(3\;15)(4\;16)(5\;12)(6\;13)(7\;14)(8\;10)(9\;11),
+\]
+and verifies that the induced map $\Aut(\mathrm{Dod}) \to S_5$ on $(B_0,\dots,B_4)$ has image $A_5$ of size $60$, hitting every ordered triple $(r_0, r_1, r_2)$ of distinct indices in $\{0,\dots,4\}$. Given any $d$, sort its block sums so that $b_{r_0+1}(d) \le b_{r_1+1}(d) \le b_{r_2+1}(d) \le b_{r_3+1}(d) \le b_{r_4+1}(d)$. Choosing $g \in \Aut(\mathrm{Dod})$ sending $(B_0, B_1, B_2) \mapsto (B_{r_0}, B_{r_1}, B_{r_2})$ forces $\{g(B_3), g(B_4)\} = \{B_{r_3}, B_{r_4}\}$ (in whichever parity lies in $A_5$); either order satisfies $b_3(d \circ g) = b_{r_2+1}(d) \le \min(b_{r_3+1}(d), b_{r_4+1}(d)) = \min(b_4(d \circ g), b_5(d \circ g))$, proving~(a). Parts~(b) and~(c) follow by exhaustive enumeration over all $2^{19}$ cuts and application of the $120$ automorphisms to the $14$ surviving cuts in $\mathcal{D}_{\mathrm{ord}}$.
+\end{proof}
+
+\section{Local Conical Sharpness Around Every Balanced Maximum Cut}
+\label{sec:balanced-local}
+
+We next establish an analytic local inequality valid around \emph{every} balanced $10 \mid 10$ maximum cut $c = (S_c \mid T_c) \in U_{120}$, independent of block ordering. For a fixed balanced cut $c = (S_c \mid T_c)$ with $|S_c| = |T_c| = 10$ and $24$ crossing edges, define its \emph{cross-cut defect} and \emph{within-side sums} by
+\begin{equation}
+  \label{eq:Xc-Y}
+  X_c(d) \;:=\; \sum_{i \in S_c,\, j \in T_c} (1 - d_{ij}),
+  \qquad
+  Y_{S_c}(d) \;:=\; \sum_{\{i,k\} \subset S_c} d_{ik},
+  \qquad
+  Y_{T_c}(d) \;:=\; \sum_{\{j,\ell\} \subset T_c} d_{j\ell},
+\end{equation}
+and set $Y(d) := Y_{S_c}(d) + Y_{T_c}(d)$. Write $X_E(d) := \sum_{\{i,j\} \in E \cap (S_c \times T_c)} (1 - d_{ij})$ for the defect on the $24$ cut edges and $Y_M(d) := \sum_{\{u,v\} \in E \setminus (S_c \times T_c)} d_{uv}$ for the length sum on the $6$ uncut edges, so that $24 - F(d) = X_E(d) - Y_M(d)$.
+
+\begin{proposition}[Analytic Balanced-Cut Bound]
+\label{prop:local120}
+Let $G = (V, E)$ be any simple $3$-regular graph on $20$ vertices, and let $c = (S_c \mid T_c)$ be a maximum cut of size $24$ with $|S_c| = |T_c| = 10$. For every Ptolemaic pseudometric $d$ on $V$ satisfying $\mathcal{C}(d) \le 1$,
+\begin{equation}
+  \label{eq:balanced-bound}
+  7\bigl(100 - X_c(d)\bigr)\bigl(24 - F(d)\bigr) \;\ge\; X_c(d)\bigl(40 - 13 X_c(d)\bigr).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Write $x_{ij} := 1 - d_{ij} \ge 0$ for $(i, j) \in S_c \times T_c$ (by Lemma~\ref{lem:cap-box}(a)) and $y_{uv} := d_{uv} \ge 0$ for $\{u, v\}$ inside $S_c$ or $T_c$. Evaluating \eqref{eq:Qcop} at the uniform vector $\mathbf{1} = (1,\dots,1)$ ($W = 20$) yields the exact linear identity
+\begin{equation}
+  \label{eq:X-minus-Y}
+  X_c(d) - Y(d) \;=\; 100 - \sum_{1 \le p \le 190} d_p \;=\; 100\, Q_{\mathrm{cop}, \mathbf{1}}(d) \;\ge\; 0,
+\end{equation}
+so $Y(d) \le X_c(d)$.
+
+Because $G$ is $3$-regular and $|\partial S_c| = 24$, the total internal degree on $S_c$ and $T_c$ combined is $20 \cdot 3 - 2 \cdot 24 = 12$, giving $6$ uncut edges in total. Since $|S_c| = |T_c| = 10$ and $3|S_c| - |\partial S_c| = 6$, each side contains exactly $3$ uncut edges. No vertex $v \in S_c$ can be incident to two uncut edges, as moving $v$ to $T_c$ would increase the cut size from $24$ to $25$, contradicting maximality of $|\partial S_c| = 24$. Hence the $3$ uncut edges on $S_c$ form a matching $M_S$ covering $6$ vertices and leaving $4$ unmatched vertices $U \subset S_c$; symmetrically, the $3$ uncut edges on $T_c$ form a matching $M_T$ leaving $4$ unmatched vertices $V_T \subset T_c$.
+
+On $S_c$, every matched edge $\{u, v\} \in M_S$ satisfies $d_{uv} \le d_{uk} + d_{kv}$ for each $k \in U$ ($4$ pairs), and every pair of matched edges $\{u, v\}, \{k, \ell\} \in M_S$ satisfies
+\[
+  2(d_{uv} + d_{k\ell})
+  \;\le\; (d_{uk} + d_{kv}) + (d_{u\ell} + d_{\ell v}) + (d_{ku} + d_{u\ell}) + (d_{kv} + d_{v\ell})
+  \;=\; 2(d_{uk} + d_{u\ell} + d_{vk} + d_{v\ell}).
+\]
+These triangle inequalities partition the $\binom{10}{2} - 3 - \binom{4}{2} = 36$ non-matching pairs of $S_c$ touching $M_S$ without overlap, proving the exact positive-integer decomposition
+\begin{align*}
+  2\bigl(Y_{S_c}(d) - 7 Y_{M_S}(d)\bigr)
+  &\;=\; 2\sum_{\{u,w\}\subset U} d_{uw}
+    + 2\sum_{\substack{\{u,v\}\in M_S \\ k \in U}} \tau(u, k, v)\\
+  &\quad + \sum_{\{\{u,v\},\{k,\ell\}\}\subset M_S} \bigl(\tau(u,k,v) + \tau(u,\ell,v) + \tau(k,u,\ell) + \tau(k,v,\ell)\bigr)
+  \;\ge\; 0.
+\end{align*}
+Adding the symmetric identity on $T_c$ gives $Y(d) \ge 7 Y_M(d)$, and combining with \eqref{eq:X-minus-Y} yields $X_c(d) - 7 Y_M(d) \ge 0$.
+
+Next, set $R_i := \sum_{j \in T_c} x_{ij}$ ($i \in S_c$), $C_j := \sum_{i \in S_c} x_{ij}$ ($j \in T_c$), $X_{U V_T} := \sum_{i \in U, j \in V_T} x_{ij}$, and define the matrix of integer weights
+\[
+  M_{ij} \;:=\; 4\,\mathbf{1}_{\{\{i,j\} \in E\}} - \mathbf{1}_{\{i \in U,\, j \in V_T\}} \;\in\; \{-1, 0, 3, 4\}
+  \qquad (i \in S_c,\; j \in T_c).
+\]
+Each $i \in S_c \setminus U$ has crossing degree $2$ (row sum $4 \cdot 2 - 0 = 8$) and each $i \in U$ has crossing degree $3$ (row sum $4 \cdot 3 - 4 \cdot 1 = 8$); by symmetry $\sum_{j \in T_c} M_{ij} = 8$ for every $i \in S_c$ and $\sum_{i \in S_c} M_{ij} = 8$ for every $j \in T_c$, with $\sum_{i,j} M_{ij} = 80$ and $|M_{ij}| \le 4$.
+
+For fixed $(i, j) \in S_c \times T_c$, expanding $(1 - x_{ij})(100 - X_c) - (10 - R_i)(10 - C_j)$ gives
+\[
+  D_{ij}(d) \;:=\; \sum_{k \in S_c,\, \ell \in T_c} (d_{ij} d_{k\ell} - d_{i\ell} d_{kj})
+  \;=\; 10 R_i + 10 C_j - X_c - (100 - X_c) x_{ij} - R_i C_j.
+\]
+Summing $M_{ij} D_{ij}$ over $(i, j) \in S_c \times T_c$ and substituting the row and column sums of $8$ yields the exact polynomial identity
+\begin{equation}
+  \label{eq:weighted-ptolemy-id}
+  4(100 - X_c) X_E - 80 X_c + 8 X_c^2
+  \;=\; (100 - X_c) X_{U V_T}
+    + \Bigl(4 X_c^2 - \sum_{i,j} M_{ij} R_i C_j\Bigr)
+    + \Bigl(4 X_c^2 - \sum_{i,j} M_{ij} D_{ij}\Bigr).
+\end{equation}
+Every bracket on the right-hand side of \eqref{eq:weighted-ptolemy-id} is manifestly nonnegative:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item $100 - X_c = \sum_{S_c \times T_c} d_{ij} \ge 0$ and $X_{U V_T} \ge 0$, so $(100 - X_c) X_{U V_T} \ge 0$.
+  \item Since $4 - M_{ij} \in \{0, 1, 4, 5\} \subset \Z_{\ge 0}$ and $\sum_{i,j} R_i C_j = X_c^2$, we have $4 X_c^2 - \sum_{i,j} M_{ij} R_i C_j = \sum_{i,j} (4 - M_{ij}) R_i C_j \ge 0$.
+  \item Coincident indices $k = i$ or $\ell = j$ vanish in $D_{ij}$, while across distinct $k \in S_c \setminus \{i\}$ and $\ell \in T_c \setminus \{j\}$, we have $\sum_{i,j} \sum_{k \ne i, \ell \ne j} 4 d_{ik} d_{j\ell} = 16 Y_{S_c} Y_{T_c} = 4 Y^2 - 4(Y_{S_c} - Y_{T_c})^2$. Using $4 X_c^2 - 4 Y^2 = 4(X_c - Y)(X_c + Y) = 400\, Q_{\mathrm{cop},\mathbf{1}}(d)(X_c + Y) \ge 0$, we obtain
+  \begin{align*}
+    4 X_c^2 - \sum_{i,j} M_{ij} D_{ij}
+    &\;=\; 400\, Q_{\mathrm{cop},\mathbf{1}}(X_c + Y) + 4(Y_{S_c} - Y_{T_c})^2\\
+    &\quad + \sum_{i,j}\sum_{k \ne i,\, \ell \ne j} \bigl(4 d_{ik} d_{j\ell} - M_{ij}(d_{ij} d_{k\ell} - d_{i\ell} d_{kj})\bigr).
+  \end{align*}
+  For $M_{ij} \ge 0$ ($M_{ij} \in \{0,3,4\}$), the inner summand is $(4 - M_{ij}) d_{ik} d_{j\ell} + M_{ij}(d_{ik} d_{j\ell} + d_{i\ell} d_{kj} - d_{ij} d_{k\ell}) \ge 0$ by \eqref{eq:ptolemy}; for $M_{ij} = -1$, it is $3 d_{ik} d_{j\ell} + (d_{ik} d_{j\ell} + d_{ij} d_{k\ell} - d_{i\ell} d_{kj}) \ge 0$ by \eqref{eq:ptolemy} with $(j, \ell)$ transposed.
+\end{enumerate}
+Multiplying \eqref{eq:weighted-ptolemy-id} by $7$ and adding $4(100 - X_c)(X_c - 7 Y_M) \ge 0$ gives
+\[
+  28(100 - X_c)(X_E - Y_M) - 160 X_c + 52 X_c^2 \;\ge\; 0,
+\]
+and dividing by $4$ yields \eqref{eq:balanced-bound}.
+\end{proof}
+
+\begin{corollary}[Local Rigidity on $\{X_c \le 3\}$ and Absence of Flat Directions]
+\label{cor:local-rigidity}
+Under the hypotheses of Proposition~\ref{prop:local120}:
+\begin{enumerate}[label=(\alph*),leftmargin=*]
+  \item If $X_c(d) \le 3$, then $100 - X_c(d) \ge 97 > 0$ and $40 - 13 X_c(d) \ge 1 > 0$, so
+  \begin{equation}
+    \label{eq:local-679}
+    24 - F(d) \;\ge\; \frac{X_c(d)\bigl(40 - 13 X_c(d)\bigr)}{7\bigl(100 - X_c(d)\bigr)} \;\ge\; \frac{X_c(d)}{679} \;\ge\; 0,
+  \end{equation}
+  and $F(d) = 24$ holds if and only if $d = \delta_{S_c}$ is the cut pseudometric of $c$.
+  \item Every perturbation $h \in \R^{190}$ at $\delta_{S_c}$ satisfying the linearized box, triangle, uniform-copositive, and four-point Ptolemy constraints obeys $-\nabla F \cdot h \ge \frac{2}{35} X'_c(h) \ge \frac{1}{35}\|h\|_1$, so no nonzero first-order feasible direction is objective-flat.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+Since $x_{ij} = 1 - d_{ij} \ge 0$ by Lemma~\ref{lem:cap-box}(a), we have $X_c(d) \ge 0$. On $0 \le X_c \le 3$, the function $X \mapsto (40 - 13 X)/(7(100 - X))$ decreases monotonically to $(40 - 39)/(7 \cdot 97) = 1/679$, giving \eqref{eq:local-679}. If $F(d) = 24$ and $X_c(d) \le 3$, then \eqref{eq:local-679} forces $X_c(d) = 0$, so $d_{ij} = 1$ on all $100$ crossing pairs $S_c \times T_c$; inequality \eqref{eq:X-minus-Y} then gives $0 \le Y(d) \le X_c(d) = 0$, forcing $d_{uv} = 0$ on all $90$ within-side pairs and hence $d = \delta_{S_c}$. Conversely, $F(\delta_{S_c}) = 24$ and $X_c(\delta_{S_c}) = 0$. Part~(b) follows by taking the first-order directional derivative of \eqref{eq:balanced-bound} at $X_c = 0$, yielding $700(-\nabla F \cdot h) \ge 40 X'_c(h)$ together with $0 \le Y'(h) \le X'_c(h)$ and $\|h\|_1 = X'_c(h) + Y'(h)$.
+\end{proof}
+
+\section{Quadratic Copositive-Split Inequalities and the Cube Tangent Cone}
+\label{sec:cube-splits}
+
+In sharp contrast to Corollary~\ref{cor:local-rigidity}(b), the unique ordered unbalanced cut $d_5 = \delta_{S_{\mathrm{cube}}}$ ($8 \mid 12$, $b_1(d_5) = 0$) admits a $10$-dimensional space of first-order feasible, objective-flat tangent directions, and cannot be certified rigid at $24$ using two-factor RLT, four-point Ptolemy, and linear copositive cuts alone. Two additional degree-two polynomial families---both valid for all Ptolemaic pseudometrics with $\mathcal{C}(d) \le 1$---resolve this obstruction.
+
+\begin{lemma}[Quadratic Copositive-Split Inequality]
+\label{lem:split-cop}
+Let $r, s \in \Z_{\ge 0}^{20} \setminus \{0\}$ with total mass $W = \sum_{i=0}^{19} (r_i + s_i) > 0$. For any $w \in \Z_{\ge 0}^{20}$, write $X_w(d) := (\sum_i w_i)^2 - 4\sum_{0 \le i < j < 20} w_i w_j d_{ij} = w^\top (J - 2D) w$. Then every pseudometric $d$ with $\mathcal{C}(d) \le 1$ satisfies the pure degree-two inequality
+\begin{equation}
+  \label{eq:split-cop}
+  Q_{\mathrm{split}, r, s}(d)
+  \;:=\; \frac{2\bigl(X_r(d) + X_s(d)\bigr) X_{r+s}(d) - \bigl(X_r(d) - X_s(d)\bigr)^2}{W^4}
+  \;\ge\; 0.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Set $x := X_r(d)/W^2 \ge 0$, $y := X_s(d)/W^2 \ge 0$, and $q := X_{r+s}(d)/W^2 = x + y + \frac{2}{W^2} r^\top (J - 2D) s \ge 0$. For every $\alpha, \beta \ge 0$, copositivity of $J - 2D$ on $\alpha r + \beta s \in \R_{\ge 0}^{20}$ gives $\alpha^2 x + 2\alpha\beta\, \frac{r^\top(J-2D)s}{W^2} + \beta^2 y \ge 0$, which implies $\frac{r^\top(J-2D)s}{W^2} \ge -\sqrt{xy}$ (trivial if $xy = 0$, and obtained at $\alpha = \sqrt{y}, \beta = \sqrt{x}$ if $xy > 0$). Hence $q \ge (\sqrt{x} - \sqrt{y})^2$. Since $2(x + y) \ge (\sqrt{x} + \sqrt{y})^2 \ge 0$, multiplying gives
+\[
+  2(x + y)q \;\ge\; (\sqrt{x} + \sqrt{y})^2(\sqrt{x} - \sqrt{y})^2 \;=\; (x - y)^2,
+\]
+which is \eqref{eq:split-cop}. Notice \eqref{eq:split-cop} uses copositivity alone (requiring no metric or curvature hypothesis) and vanishes whenever $q = 0$ and $x = y$.
+\end{proof}
+
+\begin{lemma}[Pair Second-Order-Cone Inequality]
+\label{lem:pair-soc}
+For every $u, v, x, y \in V$ (allowing $u = v$ or $x = y$, with $d_{uu} := 0$) and every pseudometric $d$ with $\mathcal{C}(d) \le 1$,
+\begin{equation}
+  \label{eq:pair-soc}
+  Q_{\mathrm{soc}}(u, v, x, y)(d)
+  \;:=\; (1 - d_{uv})(1 - d_{xy}) - \frac{1}{4}\bigl(d_{ux} + d_{uy} + d_{vx} + d_{vy} - 2\bigr)^2
+  \;\ge\; 0.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Set $a := 1 - d_{uv} \ge 0$, $b := 1 - d_{xy} \ge 0$ (by Lemma~\ref{lem:cap-box}(a), with $d_{uu} = 0$), and $S := d_{ux} + d_{uy} + d_{vx} + d_{vy}$. We show $|S - 2| \le 2\sqrt{ab}$ in both sign regimes of $S - 2$:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \emph{Case $S \ge 2$:} Put $r := e_u + e_v$ and $s := e_x + e_y$ (so $r = 2 e_u$ if $u = v$). For every $\alpha, \beta \ge 0$, copositivity of $J - 2D$ on $\alpha r + \beta s \in \R_{\ge 0}^{20}$ divides by $4$ to
+  \[
+    \alpha^2 a + \alpha\beta(2 - S) + \beta^2 b \;\ge\; 0,
+  \]
+  which yields $S - 2 \le 2\sqrt{ab}$ (immediate if $ab = 0$ by letting $\alpha/\beta \to \infty$ or $0$, and obtained at $\alpha = \sqrt{b},\, \beta = \sqrt{a}$ if $ab > 0$).
+  \item \emph{Case $S \le 2$:} Adding the triangle inequalities $d_{uv} \le d_{ux} + d_{vx}$ and $d_{uv} \le d_{uy} + d_{vy}$ gives $S \ge 2 d_{uv} = 2(1 - a)$ (valid also when $u = v$, since $S \ge 0 = 2 d_{uu}$), and symmetrically $S \ge 2 d_{xy} = 2(1 - b)$. Hence $2 - S \le \min(2a, 2b) \le 2\sqrt{ab}$.
+\end{itemize}
+Squaring $|S - 2| \le 2\sqrt{ab}$ and dividing by $4$ gives \eqref{eq:pair-soc}.
+\end{proof}
+
+\begin{proposition}[First-Order Cube-Tangent Obstruction and Split Curvature at $d_5$]
+\label{prop:cube-tangent}
+Let $d_5 = \delta_{S_{\mathrm{cube}}}$ be the unique ordered $8 \mid 12$ inscribed-cube cut ($S_{\mathrm{cube}} = \{2,4,5,6,12,13,16,19\}$, $T_{\mathrm{cube}} = V \setminus S_{\mathrm{cube}}$, $b_1(d_5) = 0$), so that $B_0$ is the $6$-edge matching internal to $T_{\mathrm{cube}}$. Define the $K$-invariant vector $\delta_{\mathrm{cube}} \in \Q^{190}$ by
+\begin{equation}
+  \label{eq:delta-cube}
+  (\delta_{\mathrm{cube}})_{uv} \;:=\; \begin{cases}
+    0 & \text{if } \{u, v\} \subset S_{\mathrm{cube}},\\
+    1 & \text{if } \{u, v\} \in B_0,\\
+    1/2 & \text{if } \{u, v\} \subset T_{\mathrm{cube}} \text{ and } \{u, v\} \notin B_0,\\
+    -1/4 & \text{if } |\{u, v\} \cap S_{\mathrm{cube}}| = 1.
+  \end{cases}
+\end{equation}
+Then along the line $d(t) := d_5 + t\,\delta_{\mathrm{cube}}$:
+\begin{enumerate}[label=(\alph*),leftmargin=*]
+  \item $F(d(t)) = 24$ for all $t \in \R$ ($\nabla F \cdot \delta_{\mathrm{cube}} = 0$), and $d(t) \in \mathcal{D}_A$ satisfies every box, triangle, block-ordering, and balanced copositive linear inequality ($Q_{\mathrm{cop}, a}$ with $\sum_{u \in S_{\mathrm{cube}}} a_u = \sum_{v \in T_{\mathrm{cube}}} a_v$) to first order for $t \ge 0$.
+  \item On the balanced split $r = 3\,\mathbf{1}_{S_{\mathrm{cube}}}$, $s = 2\,\mathbf{1}_{T_{\mathrm{cube}}}$ ($W = 48$), $Q_{\mathrm{split}, r, s}(d(t)) = -\frac{1}{16} t^2 < 0$ for every $t \ne 0$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Across the $30$ edges of $\mathrm{Dod}$, the $6$ uncut edges in $B_0$ contribute $6 \cdot (+1) = +6$ to $\nabla F \cdot \delta_{\mathrm{cube}}$ while the $24$ crossing edges in $B_1 \cup B_2 \cup B_3 \cup B_4$ contribute $24 \cdot (-1/4) = -6$, giving $F(d(t)) = 24$ and block derivatives $(6, -3/2, -3/2, -3/2, -3/2)$, which preserve $0 \le b_1 \le b_2 \le b_3 \le \min(b_4, b_5)$ and $b_1 \le 1/2$ for $0 \le t \le 1/12$. Every triangle inequality $\tau(a, b, c)$ tight at $d_5$ either has all three vertices on the same side (directional derivative $0 + 0 - 0 = 0$ inside $S_{\mathrm{cube}}$, or $\ge 1/2 + 1/2 - 1 = 0$ inside $T_{\mathrm{cube}}$) or has $\{a, c\}$ crossing $S_{\mathrm{cube}} \times T_{\mathrm{cube}}$ (so $(d_5)_{ac} = 1$): if $b \in S_{\mathrm{cube}}$ then $(d_5)_{ab} = 0, (d_5)_{bc} = 1$ with derivative $0 + (-1/4) - (-1/4) = 0$, and if $b \in T_{\mathrm{cube}}$ then $(d_5)_{ab} = 1, (d_5)_{bc} = 0$ with derivative $(-1/4) + (\ge 1/2) - (-1/4) \ge 1/2 > 0$. Finally, for any $a \in \Z_{\ge 0}^{20}$ with $\sum_{S_{\mathrm{cube}}} a_u = \sum_{T_{\mathrm{cube}}} a_v = W/2$, we have $Q_{\mathrm{cop}, a}(d_5) = 0$ and directional derivative
+\begin{align*}
+  \frac{d}{dt}\Big|_{t=0} Q_{\mathrm{cop}, a}(d(t))
+  &\;=\; -\frac{4}{W^2}\Bigl(-\frac{W^2}{16} + \frac{1}{2}\sum_{\{u,w\}\subset T_{\mathrm{cube}}} a_u a_w + \frac{1}{2}\sum_{\{u,w\}\in B_0} a_u a_w\Bigr)\\
+  &\;=\; \frac{1}{W^2}\sum_{\{u,w\}\in B_0} (a_u - a_w)^2 \;\ge\; 0,
+\end{align*}
+since $\bigl(\sum_{T_{\mathrm{cube}}} a_v\bigr)^2 = W^2/4 = \sum_{T_{\mathrm{cube}}} a_v^2 + 2\sum_{\{u,w\}\subset T_{\mathrm{cube}}} a_u a_w$ and $\sum_{T_{\mathrm{cube}}} a_v^2 = \sum_{\{u,w\}\in B_0} (a_u^2 + a_w^2)$; in particular, the derivative vanishes whenever $a_u = a_w$ on each matched edge $\{u, w\} \in B_0$.
+
+For~(b), take $r = 3\,\mathbf{1}_{S_{\mathrm{cube}}}$ ($\sum r_i = 24$) and $s = 2\,\mathbf{1}_{T_{\mathrm{cube}}}$ ($\sum s_i = 24$, $W = 48$). At $d(t) = d_5 + t\,\delta_{\mathrm{cube}}$, all pairs inside $S_{\mathrm{cube}}$ have distance $0$, so $X_r(d(t)) = 24^2 = 576$. Inside $T_{\mathrm{cube}}$, the $6$ edges of $B_0$ have distance $t$ and the remaining $\binom{12}{2} - 6 = 60$ pairs have distance $t/2$, so
+\[
+  X_s(d(t)) \;=\; 24^2 - 4 \cdot 4\bigl(6 t + 60 \cdot \tfrac{t}{2}\bigr) \;=\; 576 - 576 t.
+\]
+Across $S_{\mathrm{cube}} \times T_{\mathrm{cube}}$, all $96$ pairs have distance $1 - t/4$ and weight product $3 \cdot 2 = 6$, so
+\[
+  X_{r+s}(d(t)) \;=\; 48^2 - 4\bigl(4 \cdot 36 t + 96 \cdot 6(1 - \tfrac{t}{4})\bigr)
+  \;=\; 2304 - 576 t - 2304 + 576 t \;=\; 0.
+\]
+Substituting $X_{r+s}(d(t)) \equiv 0$ and $X_r(d(t)) - X_s(d(t)) = 576 t$ into \eqref{eq:split-cop} yields $Q_{\mathrm{split}, r, s}(d(t)) = -(576 t)^2 / 48^4 = -t^2 / 16$.
+\end{proof}
+
+\section{Exact Rational Certificates and Global Synthesis}
+\label{sec:certificates}
+
+To cover the entire ordered cone $\mathcal{D}_{\mathrm{ord}}$, we partition the first block sum $b_1(d) \in [0, 6]$ into three overlapping closed intervals
+\[
+  [0, 6] \;=\; \bigl[0,\, \tfrac{1}{2}\bigr] \;\cup\; \bigl[\tfrac{1}{2},\, 2\bigr] \;\cup\; [2,\, 6],
+\]
+defining $\mathcal{D}_A$, $\mathcal{D}_M$, and $\mathcal{D}_B$, and subdivide $\mathcal{D}_B$ into the union of the $120$ balanced near-cut regions $\{d \in \mathcal{D}_B : X_c(d) \le 3\}$ ($c \in U_{120}$, already resolved analytically by Corollary~\ref{cor:local-rigidity}(a)) and the witness-excised complement
+\begin{equation}
+  \label{eq:DB-ge3}
+  \mathcal{D}_B^{\ge 3} \;:=\; \bigl\{ d \in \mathcal{D}_{\mathrm{ord}} : b_1(d) \in [2, 6] \text{ and } X_c(d) \ge 3 \text{ for all } c \in U_{120} \bigr\}.
+\end{equation}
+Because the antipodal involution $g_{\mathrm{ant}} \in K$ fixes every block $B_0, \dots, B_4$ setwise and permutes $U_{120}$ into $U_{120}$, each of the domains $\mathcal{D}_A$, $\mathcal{D}_M$, and $\mathcal{D}_B^{\ge 3}$ is $K$-invariant. For any polynomial $Q(d)$, write $\bar{Q}(d) := \frac{1}{2}\bigl(Q(d) + Q(d \circ g_{\mathrm{ant}})\bigr)$ for its $K$-average.
+
+\subsection{Exact centered certificate on Branch A (\texorpdfstring{$b_1 \in [0, 1/2]$}{b1 in [0, 1/2]})}
+\label{subsec:branchA}
+
+Candidate multipliers on $\mathcal{D}_A$ were discovered via a floating-point proximal-bundle semidefinite program with column generation over valid degree-two inequalities tight at $d_5$, followed by exact rational pivot elimination in \texttt{python-flint} on the $90$-dimensional $K$-invariant stationarity system. Neither the numerical solver nor the pivot selection is trusted; the proof uses only the stored exact rational certificate \nolinkurl{branchA_r5b_exact24.json} ($9{,}075$ positive rational weights, summarized in Table~\ref{tab:certs}).
+
+Among the $9{,}075$ retained rows, $7{,}934$ are unconditional degree-two inequalities $\bar{Q}_i(d) \ge 0$ on $\mathcal{D}_A$ (products of two nonnegative linear forms from $\{1,\, d_k,\, 1-d_k,\, \tau,\, b_r,\, 6-b_r,\, b_s - b_r,\, \frac{1}{2} - b_1,\, Q_{\mathrm{cop},a}\}$, four-point Ptolemy terms \eqref{eq:ptolemy}, pair-SOC terms \eqref{eq:pair-soc}, and $20$ copositive-split terms \eqref{eq:split-cop}), and $1{,}141$ have the linear excess form $w_j \overline{(F(d) - 24) M_j(d)}$, where each partner $M_j(d)$ is a nonnegative linear form on $\mathcal{D}_A$ (including $25 - F(d) \ge 0$ from Lemma~\ref{lem:cap-box}(b); quadratic $(F - 24)^2$ terms are absent). Moving those $1{,}141$ terms to the left-hand side and writing $L(d) := 1 + \sum_{j \in \mathcal{E}} w_j \bar{M}_j(d)$ defines the polynomial residual
+\begin{equation}
+  \label{eq:RA-def}
+  R_A(d) \;:=\; L(d)\bigl(24 - F(d)\bigr) - \sum_{i \notin \mathcal{E}} w_i \bar{Q}_i(d).
+\end{equation}
+Writing $R_A(d) = z^\top H z$ for $z = (1, d)^\top \in \R^{191}$ with $H$ symmetric and setting $z_5 := (1, d_5)^\top$, exact integer arithmetic after clearing the common denominator $D$ ($327$ bits, so $H_{\mathrm{int}} := 4 D H \in \Z^{191 \times 191}$) verifies:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item $w_k > 0$ and every active degree-two row vanishes at $d_5$ (for the $1{,}141$ linear excess rows $w_j \overline{(F - 24) M_j}$, vanishing at $d_5$ comes from $F(d_5) - 24 = 0$, whereas $425$ of the $1{,}141$ nonnegative linear partners $M_j$ evaluate strictly positively at $d_5$);
+  \item $H z_5 = 0$ identically across all $191$ coordinates, and on $[0, 1]^{190}$ the linear prefactor satisfies $1 \le L(d) < 3.584465 < 18/5$; and
+  \item the shifted $190 \times 190$ deleted block satisfies $H_{dd} - \frac{9}{10000} I_{190} \succ 0$ (equivalently $10000\, H_{dd,\mathrm{int}} - 36 D I_{190} \succ 0$), and in particular $H_{dd} \succ 0$.
+\end{enumerate}
+Because $z - z_5 = (0, d - d_5)^\top$ and $H z_5 = 0$, we obtain the exact $18{,}336$-monomial identity
+\begin{equation}
+  \label{eq:branchA-id}
+  L(d)\bigl(24 - F(d)\bigr)
+  \;=\; \sum_{i \notin \mathcal{E}} w_i \bar{Q}_i(d) + (d - d_5)^\top H_{dd} (d - d_5).
+\end{equation}
+On $\mathcal{D}_A$, $1 \le L(d) < 18/5$ and $\sum_{i \notin \mathcal{E}} w_i \bar{Q}_i(d) \ge 0$, while $(d - d_5)^\top H_{dd}(d - d_5) \ge \frac{9}{10000}\|d - d_5\|_2^2 \ge 0$ with equality if and only if $d = d_5$. Dividing \eqref{eq:branchA-id} by $L(d)$ yields the quantitative quadratic bound
+\begin{equation}
+  \label{eq:branchA-quant}
+  24 - F(d) \;\ge\; \frac{9/10000}{18/5}\,\|d - d_5\|_2^2 \;=\; \frac{1}{4000}\,\|d - d_5\|_2^2 \qquad \forall d \in \mathcal{D}_A,
+\end{equation}
+proving $F(d) \le 24$ for all $d \in \mathcal{D}_A$, with equality on $\mathcal{D}_A$ if and only if $d = d_5$.
+
+\begin{table}[t]
+\centering
+\caption{Summary of the three exact rational degree-two certificates in \texttt{verifier/certificates/}. Both strict-bound certificates (\texttt{branchM} and \texttt{branchB\_xge3}) contain zero \texttt{excess} rows.}
+\label{tab:certs}
+\scriptsize
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}l l r r r l@{}}
+\toprule
+Certificate file & Domain & Rows & Squares & \texttt{excess} & Certified bound \\
+\midrule
+\texttt{branchA\_r5b\_exact24.json} & $\mathcal{D}_A$: $[0, 1/2]$ & $9{,}075$ & $H_{dd} \succ 0$ & $1{,}141$ (lin.) & $F \le 24$ ($= 24 \Leftrightarrow d = d_5$) \\
+\texttt{branchM\_3br\_ptol\_r4b.json} & $\mathcal{D}_M$: $[1/2, 2]$ & $40{,}434$ & $191$ & $0$ & $F \le U_M < 23.998138$ \\
+\texttt{branchB\_xge3\_120\_noexcess\_ptol\_r6b.json} & $\mathcal{D}_B^{\ge 3}$: $[2, 6],\, X_c \ge 3$ & $42{,}210$ & $191$ & $0$ & $F \le U_{B,\ge 3} < 23.999582$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Strict upper-bound certificates on Branch M and witness-excised Branch B}
+\label{subsec:strict-branches}
+
+On the two witness-free regions $\mathcal{D}_M$ ($b_1 \in [1/2, 2]$) and $\mathcal{D}_B^{\ge 3}$ ($b_1 \in [2, 6]$ with $\frac{1}{100}(X_c(d) - 3) \ge 0$ for all $c \in U_{120}$), no equality witness remains, and both stored certificates (\nolinkurl{branchM_3br_ptol_r4b.json} and \nolinkurl{branchB_xge3_120_noexcess_ptol_r6b.json}) omit \texttt{excess} rows entirely (\texttt{uses\_excess} $= \mathrm{False}$). Each certificate stores positive integer-scaled multipliers $w_i > 0$ on valid degree-two inequalities $Q_i(d) \ge 0$ together with $191$ explicit integer linear forms $L_k(z) = \sum_{p=0}^{190} g_{k,p} z_p$ ($k = 1,\dots,191$). Expanding the polynomial
+\begin{equation}
+  \label{eq:M-upper-poly}
+  \Phi(d) \;:=\; F(d) + \sum_{k=1}^{191} \overline{\bigl(L_k(1, d)/\sigma_z\bigr)^2} + \sum_{i} w_i \bar{Q}_i(d)
+  \;=\; c_0 + \sum_{1 \le a \le 190} c_a d_a + \sum_{1 \le a \le b \le 190} c_{a,b} d_a d_b
+\end{equation}
+in exact rational arithmetic over all $1 + 190 + \binom{191}{2} = 18{,}336$ degree-$\le 2$ monomials and using $0 \le d_a \le 1$ (Lemma~\ref{lem:cap-box}(a)), hence $0 \le d_a d_b \le 1$, gives for every feasible $d$ on the corresponding domain:
+\begin{equation}
+  \label{eq:box-repair}
+  F(d) \;\le\; \Phi(d) \;\le\; c_0 + \sum_{a} \max(c_a, 0) + \sum_{a \le b} \max(c_{a,b}, 0) \;=:\; U.
+\end{equation}
+
+Exact rational evaluation yields:
+\begin{itemize}[leftmargin=*,nosep]
+  \item On $\mathcal{D}_M$ (\nolinkurl{branchM_3br_ptol_r4b.json}, $40{,}434$ rows, repair sum $\approx 1.59 \times 10^{-13}$):
+  \[
+    U_M \;<\; 23.998137234102 \;<\; 24 \qquad (24 - U_M > 1.86 \times 10^{-3}).
+  \]
+  \item On $\mathcal{D}_B^{\ge 3}$ (\nolinkurl{branchB_xge3_120_noexcess_ptol_r6b.json}, $42{,}210$ rows including $121$ products involving $\frac{1}{100}(X_c(d) - 3) \ge 0$, repair sum $\approx 1.45 \times 10^{-13}$):
+  \[
+    U_{B, \ge 3} \;<\; 23.999581732255 \;<\; 24 \qquad (24 - U_{B, \ge 3} > 4.18 \times 10^{-4}).
+  \]
+\end{itemize}
+As an independent feasibility sanity check on $\mathcal{D}_B^{\ge 3}$, placing one degree-$(2,1)$ vertex of an ordered balanced cut $c_0 \in W_{13}$ at $3/10 \in [0, 1]$ and keeping the remaining $19$ vertices at $\{0, 1\}$ produces an explicit $1$-dimensional Euclidean ($\CAT$, Ptolemaic) line pseudometric $d_{\mathrm{line}} \in \mathcal{D}_B^{\ge 3}$ with $\min_{c \in U_{120}} X_c(d_{\mathrm{line}}) = 3$, block sums $(4, 47/10, 47/10, 53/10, 5)$, and $F(d_{\mathrm{line}}) = 237/10 = 23.70 < U_{B, \ge 3} < 24$.
+
+Furthermore, direct inspection of \nolinkurl{branchB_xge3_120_noexcess_ptol_r6b.json} (verified in \nolinkurl{verify_dodecahedron_exact24.py}) shows that before $K$-averaging, its $121$ products involving $\frac{1}{100}(X_c(d) - 3)$ reference only $12$ zero-based cut indices in $U_{120}$ (\texttt{20, 32, 52, 61, 62, 79, 85, 87, 90, 103, 105, 107}), whose $K$-orbit is \emph{precisely the $13$-element ordered balanced witness set $W_{13}$} (one $K$-fixed cut and six antipodal pairs). Thus the certificate already establishes $F(d) \le U_{B,\ge 3}$ on the larger ordered subdomain $\{d \in \mathcal{D}_{\mathrm{ord}} : b_1(d) \in [2, 6] \text{ and } X_c(d) \ge 3 \text{ for all } c \in W_{13}\}$, so in the global partition below it suffices to invoke Corollary~\ref{cor:local-rigidity}(a) only for the $13$ ordered witnesses $c \in W_{13}$ (while keeping the full $120$-cut lexicographic dictionary so the stored indices remain unchanged).
+
+\subsection{Proofs of Theorems~\ref{thm:main} and~\ref{thm:stability} and Corollary~\ref{cor:tensor}}
+\label{subsec:global-proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Let $d$ be any Ptolemaic pseudometric on $V$ with $\mathcal{C}(d) \le 1$. By Lemma~\ref{lem:ordered-cone}(a), choose $g \in \Aut(\mathrm{Dod})$ such that $d' := d \circ g \in \mathcal{D}_{\mathrm{ord}}$, so $0 \le b_1(d') \le 6$ (Lemma~\ref{lem:cap-box}). Since $[0, 6] = [0, 1/2] \cup [1/2, 2] \cup [2, 6]$:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item If $b_1(d') \in [0, 1/2]$, then $d' \in \mathcal{D}_A$; \eqref{eq:branchA-quant} gives $F(d') \le 24$, with $F(d') = 24 \iff d' = d_5$.
+  \item If $b_1(d') \in [1/2, 2]$, then $d' \in \mathcal{D}_M$; Section~\ref{subsec:strict-branches} gives $F(d') \le U_M < 24$.
+  \item If $b_1(d') \in [2, 6]$, then $d' \in \mathcal{D}_B$. Either there exists $c \in W_{13}$ with $X_c(d') \le 3$, in which case Corollary~\ref{cor:local-rigidity}(a) gives $F(d') \le 24$ with $F(d') = 24 \iff d' = \delta_{S_c}$, or else $X_c(d') > 3$ for every $c \in W_{13}$, in which case Section~\ref{subsec:strict-branches} gives $F(d') \le U_{B,\ge 3} < 24$.
+\end{enumerate}
+At the overlapping boundaries $b_1(d') = 1/2$ and $b_1(d') = 2$, $\mathcal{D}_M$ already enforces $F(d') < 24$, and at $X_c(d') = 3$, both \eqref{eq:local-679} ($F(d') \le 24 - 3/679$) and the Step~5 certificate enforce $F(d') < 24$. Thus $F(d) = F(d') \le 24$ in all cases, and $F(d) = 24$ implies $d' \in \{d_5\} \cup \{\delta_{S_c} : c \in W_{13}\}$, so $d = d' \circ g^{-1}$ belongs to the $125$-element maximum-cut set by Lemma~\ref{lem:ordered-cone}(c). Conversely, pulling back the geodesic Euclidean metric of $\R^1$ along $\mathbf{1}_S : V \to \{0,1\} \subset \R^1$ realizes each of the $125$ maximum-cut pseudometrics as a $\CAT$ (and hence Ptolemaic \cite[Theorem~1.3]{FLS07}) pseudometric satisfying $\mathcal{C}(\delta_S) = 1$ and $F(\delta_S) = 24$, proving \eqref{eq:kappa-eq-24}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:stability}]
+Let $d$ be Ptolemaic with $\mathcal{C}(d) \le 1$ and $\delta := 24 - F(d) \le 1/2400$, and choose $g \in \Aut(\mathrm{Dod})$ with $d' := d \circ g \in \mathcal{D}_{\mathrm{ord}}$. Because $24 - U_M > 1.86 \times 10^{-3} > 1/2400$ and $24 - U_{B,\ge 3} > 4.18 \times 10^{-4} > 1/2400$ (checked as exact rationals in \nolinkurl{verify_dodecahedron_exact24.py}), $d'$ cannot lie in $\mathcal{D}_M$ or in $\{d' \in \mathcal{D}_B : X_c(d') \ge 3\ \forall c \in W_{13}\}$. Hence either $d' \in \mathcal{D}_A$, in which case \eqref{eq:branchA-quant} gives $\|d' - d_5\|_2^2 \le 4000\,\delta$, or else $d' \in \mathcal{D}_B$ with $X_c(d') < 3$ for some $c \in W_{13}$. In the latter case, $0 \le d'_{pq} \le 1$ (Lemma~\ref{lem:cap-box}(a)) and $(\delta_{S_c})_{pq} \in \{0, 1\}$ imply $|d'_{pq} - (\delta_{S_c})_{pq}| \in [0, 1]$ on all $190$ pairs, so
+\[
+  \|d' - \delta_{S_c}\|_2^2
+  \;\le\; \|d' - \delta_{S_c}\|_1
+  \;=\; X_c(d') + Y(d')
+  \;\le\; 2 X_c(d')
+  \;\le\; 2 \cdot 679\,\delta
+  \;=\; 1358\,\delta
+  \;\le\; 4000\,\delta
+\]
+by \eqref{eq:X-minus-Y} and \eqref{eq:local-679}. Setting $d_c := d'_c \circ g^{-1}$ (where $d'_c \in \{d_5, \delta_{S_c}\}$) and using $\Aut(\mathrm{Dod})$-invariance of $\|\cdot\|_2$ yields $\|d - d_c\|_2^2 \le 4000\,\delta \le 4000/2400 = 5/3$. Finally, direct enumeration over all $\binom{125}{2} = 7{,}750$ pairs of maximum-cut pseudometrics verifies $\min_{c_1 \ne c_2} \|d_{c_1} - d_{c_2}\|_2^2 = 36 > 4 \cdot (5/3) = 20/3$: for every $d_{c'} \ne d_c$, $\|d - d_{c'}\|_2 \ge 6 - \sqrt{5/3} > \sqrt{5/3} \ge \|d - d_c\|_2$, so $d_c$ is both the unique maximum cut satisfying \eqref{eq:stability-bound} and the unique nearest maximum cut in $\ell_2$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:tensor}]
+For~(a), either set of external hypotheses implies that every Strassen spectral point $\phi$ on $V$-party tensors over $\F$ has wire-price pseudometric $d_\phi(u, v) := \log_2 \phi(E_{uv}(2))$ induced by a $\CAT$ configuration and obeying $\mathcal{C}(d_\phi) \le 1$ \cite[\S2.2]{Ana26}, \cite[Theorem~8.3 and Proposition~8.4]{Tom26}. By Strassen duality, multiplicativity along the $30$ edge wires, and Theorem~\ref{thm:main}, $\log_n \Rtilde_{\F}(\GT_n(\mathrm{Dod})) = \max_\phi \sum_{e \in E} d_\phi(e) \le \kappa(\mathrm{Dod}) = 24$ (requiring no matrix-multiplication lower-bound hypothesis \textup{(H13)}). Conversely, for any balanced maximum cut $(S_c, T_c)$ ($|S_c| = |T_c| = 10$, $|\partial S_c| = 24$), flattening $\GT_n(\mathrm{Dod})$ across $(S_c, T_c)$ yields $I_{n^{24}} \otimes (w_T w_S^\top)$ of matrix rank $n^{24}$ over $\F$ in every characteristic (where $w_S, w_T \in (\F^{n^2})^{\otimes 3}$ are the nonzero internal-edge factors), and Kronecker multiplicativity of matrix rank gives $\mathrm{R}_{\F}(\GT_n(\mathrm{Dod})^{\otimes k}) \ge n^{24k}$, hence $\Rtilde_{\F}(\GT_n(\mathrm{Dod})) \ge n^{24}$.
+
+For~(b), first fix any maximum cut $c = (S_c \mid T_c)$ ($S_c, T_c \ne \emptyset$). Because bipartite flattening sends local linear maps to $(A \otimes B) M = A M B^\top$, direct sums to block-diagonal sums, tensor products to Kronecker products, and unit tensors $\langle m \rangle$ to $I_m$, the flattening rank $\phi_c := \mathrm{rk}_{S_c \mid T_c}$ is unconditionally a Strassen spectral point on $V$-party tensors over $\F$ (see also \cite[Lemma~C.33]{Tom26}) with wire prices $d_{\phi_c} = \delta_{S_c}$, attaining $\phi_c(\GT_n(\mathrm{Dod})) = n^{24}$; moreover, distinct maximum cuts differ on at least $36$ vertex pairs, so the $125$ spectral points $\{\phi_c\}$ take distinct values on $\{E_{uv}(2)\}$ and are pairwise distinct. Conversely, let $\phi$ be any spectral point attaining $\phi(\GT_n(\mathrm{Dod})) = n^{24}$ ($n \ge 2$). For every pair $\{a, b\} \subset V$, monotonicity and multiplicativity of $q \mapsto \phi(E_{ab}(q))$ on $\Z_{\ge 1}$ force $\phi(E_{ab}(q)) = q^{d_\phi(a,b)}$ for all $q \ge 1$, so $\sum_{e \in E} d_\phi(e) = 24$. Under the stated spectral-duality hypotheses, $d_\phi$ is $\CAT$ with $\mathcal{C}(d_\phi) \le 1$, so Theorem~\ref{thm:main} forces $d_\phi = \delta_{S_c}$ for a unique maximum cut $c = (S_c \mid T_c)$. Pick representatives $u_* \in S_c$ and $v_* \in T_c$. We verify directly from Strassen's axioms that $\phi(T) = \mathrm{rk}_{S_c \mid T_c}(T)$ for every $V$-party tensor $T$: if $T = 0$, both vanish; otherwise every leg dimension $q_w \ge 1$, and for each $u \in S_c \setminus \{u_*\}$ with basis $\{e_1, \dots, e_q\}$ of $W_u$, contracting $W_u \otimes \F^q \to \F$ via $e_s \otimes e_t \mapsto \delta_{st}$ in $T \otimes E_{u, u_*}(q)$ moves leg $u$ onto $u_*$ as $T' \le T \otimes E_{u, u_*}(q)$, while contracting at $u_*$ in $T' \otimes E_{u, u_*}(q)$ gives $T \le T' \otimes E_{u, u_*}(q)$. Since $d_\phi(u, u_*) = 0$ implies $\phi(E_{u, u_*}(q)) = q^0 = 1$, we obtain $\phi(T') = \phi(T)$. Repeating across $S_c \setminus \{u_*\}$ and $T_c \setminus \{v_*\}$ reduces $T$ without changing $\phi$ to its bipartite flattening matrix $M$ supported on $\{u_*, v_*\}$ (with $\F^1$ elsewhere), which by rank factorization satisfies $M \sim E_{u_* v_*}(r)$ for $r = \mathrm{rk}_{S_c \mid T_c}(T) \ge 1$; since $d_\phi(u_*, v_*) = 1$, $\phi(T) = \phi(E_{u_* v_*}(r)) = r^1 = \mathrm{rk}_{S_c \mid T_c}(T)$.
+\end{proof}
+
+\section{Verification Architecture and Reproducibility}
+\label{sec:verification}
+
+\paragraph{Zero-float verification pipeline.}
+All numerical semidefinite and quasi-Newton (\texttt{L-BFGS-B}) solvers were used exclusively to generate candidate inequalities and approximate weights. The standalone verification script \nolinkurl{verifier/verify_dodecahedron_exact24.py} runs under Python's standard library alone (\texttt{python -I -B -S}), inspects its own abstract syntax tree at startup to forbid any floating-point literal or reference to \texttt{float}, and checks all five steps of Table~\ref{tab:overview} from first principles using only \texttt{int} and \nolinkurl{fractions.Fraction}:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item Reconstructs $\mathrm{Dod}$, checks the linear identities of Lemma~\ref{lem:cap-box}, enumerates all $120$ automorphisms by vertex backtracking, verifies that all $5! = 120$ block-sum orderings map into $\mathcal{D}_{\mathrm{ord}}$, and enumerates all $2^{19}$ cuts ($125$ at $24$, matching the $\Aut(\mathrm{Dod})$-orbit of the $14$ ordered cuts).
+  \item Expands all $9{,}075$ rows of \nolinkurl{branchA_r5b_exact24.json} over all $18{,}336$ monomials, verifies $H z_5 = 0$ on all $191$ coordinates and $1 \le L(d) < 18/5$ on $[0,1]^{190}$, and certifies positive definiteness by two separate exact integer methods: (a) invertible upper-triangular congruence $R^\top H_{dd,\mathrm{prim}} R$ followed by strict diagonal dominance, and (b) congruence of the shifted integer matrix $10000\, H_{dd,\mathrm{int}} - 36 D I_{190}$ onto the $(100, 90)$ eigenspaces of the antipodal involution $g_{\mathrm{ant}}$ (verifying exact vanishing of all $9{,}000$ off-diagonal entries) followed by fraction-free Bareiss elimination confirming positivity of all $100 + 90 = 190$ leading principal minors (primitive integer pivot bit-lengths $324$ to $32{,}309$, simultaneously certifying $H_{dd} \succ 0$ and $H_{dd} - \frac{9}{10000} I_{190} \succ 0$; full unblocked $190 \times 190$ Bareiss is also available via \texttt{-{}-full-190-bareiss}).
+  \item Expands all $40{,}434$ rows and $191$ squares of \nolinkurl{branchM_3br_ptol_r4b.json} over all $18{,}336$ monomials, confirming \texttt{uses\_excess} $= \mathrm{False}$ and $U_M < 23.998137234102 < 24 - \frac{1}{2400}$.
+  \item Rebuilds the nonnegative degree-two decomposition of $4[7(100 - X_c)(24 - F) - X_c(40 - 13 X_c)]$ directly in raw $(1, d_1, \dots, d_{190})$ polynomial coordinates ($18{,}336$ monomials per cut, zero remainder) together with $X_c - Y = 100 Q_{\mathrm{cop},\mathbf{1}}$ across all $120$ balanced cuts.
+  \item Expands all $42{,}210$ rows and $191$ squares of \nolinkurl{branchB_xge3_120_noexcess_ptol_r6b.json} over all $18{,}336$ monomials, confirming \texttt{uses\_excess} $= \mathrm{False}$, verifying that all $121$ cut-excision rows belong to the $12$ raw indices generating $W_{13}$, checking $237/10 \le U_{B,\ge 3} < 23.999581732255 < 24 - \frac{1}{2400}$, and confirming $\min_{c_1 \ne c_2} \|d_{c_1} - d_{c_2}\|_2^2 = 36 > 20/3$ for Theorem~\ref{thm:stability}.
+\end{enumerate}
+Passing \texttt{-{}-selftest} additionally runs $16$ adversarial mutation tests (tampered bounds, non-tight Branch~A rows, rank-deficient matrices, injected \texttt{excess} or $\CAT$-only Berg--Nikolaev rows, flipped Ptolemy signs, out-of-range cut indices, and uncovered threshold or interval gaps), requiring every mutant to be rejected, and invokes \texttt{if not \_\_debug\_\_: raise RuntimeError(...)} at startup so assertions cannot be stripped under \texttt{python -O}.
+
+\begin{table}[t]
+\centering
+\caption{Component-level verification independence across all three model families.}
+\label{tab:verif-status}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.21\textwidth} >{\raggedright\arraybackslash}p{0.35\textwidth} >{\raggedright\arraybackslash}p{0.34\textwidth}@{}}
+\toprule
+Proof component & Author-side exact checks (Carbon) & Independent external clean-room replays \\
+\midrule
+Step~1 (Graph, \texttt{cap}, $\Aut$, $125$ cuts) & \nolinkurl{verify_dodecahedron_exact24.py} (\texttt{int}/\texttt{Fraction}) & Replayed by Mythos (\nolinkurl{indep_verify_r5b_branchA.py}, $12$-pentagon cap) and Astra (\nolinkurl{check_strict.py}) \\
+Step~2 (Branch~A $[0, 1/2]$ exact $24$) & SDD + $(100,90)$ Bareiss on $H_{dd} - \tfrac{9}{10000} I$ + FLINT char.\ poly.\ & Replayed by Mythos (clean-room full-$190$ Bareiss, $17$ mutants) and Astra (\nolinkurl{check_r5b_astra.py}) \\
+Step~3 (Branch~M $[1/2, 2] < 24$) & \nolinkurl{verify_dodecahedron_exact24.py} ($18{,}336$ monomials, \texttt{uses\_excess} $= \mathrm{False}$) & Replayed in independent exact code by Astra (\nolinkurl{check_strict.py}) and Mythos \\
+Step~4 ($120$-cut local SOS, $X_c \le 3$) & Raw-$(1, d)$ $18{,}336$-monomial check across all $120$ cuts & Derived by Astra (\nolinkurl{check_balanced_cut.py}); clean-room rebuilt by Mythos \\
+Step~5 (Branch~B $\mathcal{D}_B^{\ge 3} < 24$) & \nolinkurl{verify_dodecahedron_exact24.py} (\texttt{Fraction}) + \nolinkurl{flint_verify_branchB_xge3.py} (\texttt{fmpq}) & Replayed in independent exact code by Astra (\nolinkurl{check_strict.py}, $W_{13}$ check) and Mythos \\
+Global stitch \& stability (Thms.~\ref{thm:main}--\ref{thm:stability}) & Interval overlap, margins $> \tfrac{1}{2400}$, $\min \|d_{c_1}-d_{c_2}\|_2^2 = 36$ & Independently verified end-to-end by Astra (\nolinkurl{replay.py}) and Mythos \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Component-level independence and reproduction.}
+Table~\ref{tab:verif-status} records verification independence by component rather than counting multiple author-side scripts as external audits. On Branch~A, positive definiteness of $H_{dd}$ (and of $H_{dd} - \frac{9}{10000} I_{190}$) has been established by three distinct algebraic mechanisms: triangular congruence with strict diagonal dominance, fraction-free Bareiss leading principal minors (both $(100,90)$-blocked and unblocked $190 \times 190$), and exact characteristic-polynomial computation in \texttt{python-flint} (where symmetry guarantees real roots and strictly alternating signs exclude nonpositive eigenvalues). On Step~5, \nolinkurl{flint_verify_branchB_xge3.py} provides a second author-side evaluation via C-library \texttt{flint.fmpq} outer products ($14.3\text{ s}$) sharing the producer's tag grammar, whereas Astra's and Mythos's clean-room verifiers share no polynomial-assembly code with the producer (consulting only the documented JSON schema and cut-list ordering). No Lean~4 formalization accompanies this paper.
+
+The companion package is archived at \url{https://github.com/Aargau/dodecahedron-ptolemaic-cat0}, from which the complete proof is replayed via:
+\begin{center}
+\begin{minipage}{0.94\textwidth}
+\small\ttfamily
+python -I -B -S verifier/verify\_dodecahedron\_exact24.py -{}-selftest\\
+uv run -{}-with python-flint python verifier/flint\_verify\_branchB\_xge3.py
+\end{minipage}
+\end{center}
+The three hash-pinned JSON certificates ($9.85\text{ MB}$ total) have SHA-256 digests:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \nolinkurl{branchA_r5b_exact24.json}:\\
+  {\footnotesize\nolinkurl{f503886ed8501df5d9df84843c70a159fb3c1d15e12dedeed913119749cde9bb}}
+  \item \nolinkurl{branchM_3br_ptol_r4b.json}:\\
+  {\footnotesize\nolinkurl{0d3776bb3bc10add760c8474267aeac1671922d809040b6d4d7c859428267097}}
+  \item \nolinkurl{branchB_xge3_120_noexcess_ptol_r6b.json}:\\
+  {\footnotesize\nolinkurl{98213d7731d0944ddfdf327d47dbe5b91bb8008746f235cab8b2f0a8990c3705}}
+\end{itemize}
+
+\section{AI Contributions and Workflow}
+\label{sec:ai-workflow}
+
+We document the division of roles between the human author and the three AI model families used in this investigation:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{Human direction and responsibility (Justin Bronder):} Formulated the target problem following Anand's five-cycle preprint \cite{Ana26}, designed the three-family adversarial verification protocol (requiring zero-float exact rational certificates, pre-dispatch falsifiability checks, and component-level independence tracking), coordinated all cross-model handoffs, and assumes sole responsibility for the manuscript and all mathematical claims.
+  \item \textbf{OpenAI GPT-6.3 Astra (via Codex):} Identified the unique antipodal pair separating Cut~$\#5$ from the $13$ ordered balanced cuts, computed the exact rank-$90$ stationarity system on Branch~A, formulated the degree-two copositive-split inequality (Lemma~\ref{lem:split-cop}), derived the analytic balanced-cut inequality (Proposition~\ref{prop:local120}) and its $X_c \ge 3$ witness-excision strategy, proved the $W_{13}$ cut-index restriction, Quantitative Stability Theorem~\ref{thm:stability}, and the $125$-spectral-point characterization (Corollary~\ref{cor:tensor}(b)), and executed an independent clean-room five-step replay and literature priority screen.
+  \item \textbf{Anthropic Claude Mythos~5.2 (via Claude Code):} Supplied candidate zero-slack copositive measures reused in the ordered-branch relaxations, identified the inscribed-cube diagonal geometry of Cut~$\#5$, constructed the clean-room full-$190$ Bareiss verifier and $17$-mutant harness for Branch~A, independently rebuilt and verified Proposition~\ref{prop:local120} across all $120$ balanced cuts, and executed independent clean-room replays of Steps~3 and~5, the $12$-pentagon identity, the global stitch, and an independent priority screen.
+  \item \textbf{Google Gemini Carbon (via Antigravity):} Built the three-branch ordered relaxation and 96-bit Veltkamp TwoProd dual \texttt{L-BFGS-B} / proximal-bundle engines, diagnosed the explicit cube-tangent flat direction $\delta_{\mathrm{cube}}$ (Proposition~\ref{prop:cube-tangent}), generated and rationalized all three exact JSON certificates (\texttt{branchA}, \texttt{branchM}, and \texttt{branchB\_xge3}), verified the unconditional wire-teleportation proof of Corollary~\ref{cor:tensor}(b), implemented the portable zero-float and \texttt{python-flint} verifiers, and drafted this manuscript.
+\end{itemize}
+
+\begin{thebibliography}{20}
+\raggedright
+
+\bibitem{ADVW25}
+J.~Alman, R.~Duan, V.~Vassilevska Williams, Y.~Xu, Z.~Xu, and R.~Zhou,
+\emph{More asymmetry yields faster matrix multiplication},
+in \emph{Proc.\ 36th Annual ACM-SIAM Symposium on Discrete Algorithms (SODA)} (2025), arXiv:2404.16349.
+
+\bibitem{AvdBZ26}
+A.~Amanov, M.~van den Berg, and J.~Zuiddam,
+\emph{Multiplying matrices via polynomials: exposition and barriers},
+arXiv:2610.30054 (October 2026).
+
+\bibitem{Ana26}
+E.~Anand,
+\emph{The Asymptotic Rank of the Five-Cycle Tensor},
+arXiv:2611.36285v1 (November 26, 2026).
+
+\bibitem{Bro26}
+J.~Bronder,
+\emph{A Sharp Four-Point $\CAT$--Copositive Bound on the Petersen Graph and Its Conditional Consequence for Graph Tensor Rank},
+arXiv:2612.10117 (December 2026); companion repository \url{https://github.com/Aargau/petersen-asymptotic-rank}.
+
+\bibitem{CVZ19}
+M.~Christandl, P.~Vrana, and J.~Zuiddam,
+\emph{Asymptotic tensor rank of graph tensors: beyond matrix multiplication},
+Computational Complexity \textbf{28}(1) (2019), 57--111.
+
+\bibitem{CW90}
+D.~Coppersmith and S.~Winograd,
+\emph{Matrix multiplication via arithmetic progressions},
+Journal of Symbolic Computation \textbf{9}(3) (1990), 251--280.
+
+\bibitem{Dur10}
+M.~D\"ur,
+\emph{Copositive programming -- a survey},
+in \emph{Recent Advances in Optimization and its Applications in Engineering}, Springer (2010), 3--20.
+
+\bibitem{FLS07}
+T.~Foertsch, A.~Lytchak, and V.~Schroeder,
+\emph{Nonpositive curvature and the Ptolemy inequality},
+International Mathematics Research Notices \textbf{2007}, no.~22, Art.~ID rnm100;
+Erratum: ibid.\ \textbf{2007}, no.~24, Art.~ID rnm160, arXiv:0705.1042.
+
+\bibitem{Kup98}
+G.~Kuperberg,
+\emph{An exploration of the permanent-determinant method},
+The Electronic Journal of Combinatorics \textbf{5} (1998), \#R46, 1--34.
+
+\bibitem{OAI26}
+OpenAI,
+\emph{Euclidean geometry in the asymptotic spectrum of tensors},
+Preprint, November 24, 2026, commit \texttt{3344da59991ed94f9ba711217b29c1d760badfa6},
+\url{https://github.com/openai/math/blob/3344da59991ed94f9ba711217b29c1d760badfa6/preprints/Euclidean-geometry-in-the-asymptotic-spectrum-of-tensors-November-24-2026/paper.pdf}.
+
+\bibitem{Pas26}
+R.~Pass,
+\emph{Matrix multiplication from polynomial packings: a constructive and elementary proof of $\omega \le 9/4$},
+arXiv:2610.28627 (October 2026).
+
+\bibitem{Res68}
+Yu.~G.~Reshetnyak,
+\emph{Non-expansive maps in a space of curvature no greater than $K$},
+Siberian Mathematical Journal \textbf{9} (1968), 683--689.
+
+\bibitem{Str88}
+V.~Strassen,
+\emph{The asymptotic spectrum of tensors},
+Journal f\"ur die reine und angewandte Mathematik \textbf{384} (1988), 102--152.
+
+\bibitem{SKM15}
+J.~Stre\v{c}ka, K.~Kar\v{l}ov\'a, and T.~Madaras,
+\emph{Giant magnetocaloric effect, magnetization plateaus and jumps of the regular Ising polyhedra},
+Physica B: Condensed Matter \textbf{466--467} (2015), 76--85, arXiv:1502.04449.
+
+\bibitem{Tom26}
+T.~S.~Tomar,
+\emph{Euclidean prices for tensors and graphs},
+Hexagon preprint \texttt{hexagon:2612.00226v5}, \url{https://hexagonmath.org/pdf/2612.00226v5} (December 2026).
+
+\bibitem{Vex26}
+vexpaer,
+\emph{Exact Asymptotic GHZ Entanglement Cost of Toroidal, Prism, and M\"obius Quantum Networks: Sharp Parity Transitions via Euclidean Spectral Geometry},
+Preprint, December 13, 2026, commit \texttt{a3dfb5f3db21979267751071e8b1df24b5c6a71c},
+\url{https://github.com/vexpaer/justsomepaper/blob/a3dfb5f3db21979267751071e8b1df24b5c6a71c/papers/toroidal-prism-mobius-quantum-networks-asymptotic-rank/paper.tex}.
+
+\bibitem{WCLG26}
+Z.~Wang, Y.~Cao, H.~Li, and X.-S.~Gao,
+\emph{Three-Block Bounds for the Asymptotic Rank of Weighted Graph Tensors},
+arXiv:2611.37796v1 (November 27, 2026).
+
+\bibitem{WZ26}
+A.~Wigderson and J.~Zuiddam,
+\emph{Asymptotic spectra: theory, applications, and extensions},
+Bulletin of the American Mathematical Society \textbf{63} (2026), 199--331.
+
+\bibitem{Zho26}
+H.~Zhou,
+\emph{Asymptotic rank of weighted graph tensors via completely positive bounds},
+arXiv:2610.34273v3 (November 11, 2026).
+
+\bibitem{Zho26b}
+H.~Zhou,
+\emph{Asymptotic Spectral Geometry and the Complexity of Tensors},
+arXiv:2611.38525v2 (December 2, 2026).
+
+\end{thebibliography}
+
+\end{document}

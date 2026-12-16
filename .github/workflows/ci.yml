@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    name: Zero-float exact rational & FLINT verifiers
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify SHA-256 manifest
+        working-directory: verifier
+        run: sha256sum -c SHA256SUMS
+      - name: Run standalone zero-float 5-step + stability + 16-mutant verifier
+        run: python -I -B -S verifier/verify_dodecahedron_exact24.py --selftest
+      - name: Run python-flint C-library Step 5 cross-check
+        run: |
+          pip install python-flint
+          python verifier/flint_verify_branchB_xge3.py
