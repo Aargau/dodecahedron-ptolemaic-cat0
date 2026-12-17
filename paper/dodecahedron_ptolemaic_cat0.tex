@@ -58,7 +58,7 @@
 \author{Justin Bronder}
 \address{Corabo Inc., San Jose, CA, USA (ORCID: 0009-0006-0452-8314)}
 \email{bronder@corabo.com}
-\date{December 16, 2026}
+\date{December 17, 2026}
 \subjclass[2020]{Primary 51K05, 05C12; Secondary 68Q17, 90C22}
 \keywords{Regular dodecahedron, Ptolemaic inequality, CAT(0) spaces, copositive programming, graph tensor asymptotic rank, exact rational certificates}
 
@@ -657,15 +657,15 @@ Global stitch \& stability (Thms.~\ref{thm:main}--\ref{thm:stability}) & Interva
 \paragraph{Component-level independence and reproduction.}
 Table~\ref{tab:verif-status} records verification independence by component rather than counting multiple author-side scripts as external audits. On Branch~A, positive definiteness of $H_{dd}$ (and of $H_{dd} - \frac{9}{10000} I_{190}$) has been established by three distinct algebraic mechanisms: triangular congruence with strict diagonal dominance, fraction-free Bareiss leading principal minors (both $(100,90)$-blocked and unblocked $190 \times 190$), and exact characteristic-polynomial computation in \texttt{python-flint} (where symmetry guarantees real roots and strictly alternating signs exclude nonpositive eigenvalues). On Step~5, \nolinkurl{flint_verify_branchB_xge3.py} provides a second author-side evaluation via C-library \texttt{flint.fmpq} outer products ($14.3\text{ s}$) sharing the producer's tag grammar; Mythos's replay verifiers were written from the written specification without importing producer code, and Astra's five-step replay is an independent implementation with disclosed format consultation (consulting the emitter's cut indexing and row scaling while importing no producer polynomial-assembly, coefficient-table, or solver code). No Lean~4 formalization accompanies this paper.
 
-The verifier scripts and exact rational JSON certificates are bundled directly in the \texttt{anc/} directory of the preprint source archive (and mirrored at \url{https://github.com/Aargau/dodecahedron-ptolemaic-cat0}), from which the complete proof is replayed via:
+The verifiers and exact JSON certificates are archived on Zenodo (\href{https://doi.org/10.5281/zenodo.25349081}{\nolinkurl{10.5281/zenodo.25349081}}) and GitHub (\url{https://github.com/Aargau/dodecahedron-ptolemaic-cat0}), and replayed via:
 \begin{center}
 \begin{minipage}{0.94\textwidth}
 \small\ttfamily
-python -I -B -S anc/verify\_dodecahedron\_exact24.py -{}-selftest\\
-uv run -{}-with python-flint python anc/flint\_verify\_branchB\_xge3.py
+python -I -B -S verifier/verify\_dodecahedron\_exact24.py -{}-selftest\\
+uv run -{}-with python-flint python verifier/flint\_verify\_branchB\_xge3.py
 \end{minipage}
 \end{center}
-(using \texttt{verifier/} in place of \texttt{anc/} in the standalone repository layout). The three hash-pinned JSON certificates ($9.85\text{ MB}$ total) have SHA-256 digests:
+(using \texttt{anc/} in source archives that include all three JSON files). The three hash-pinned JSON certificates ($9.85\text{ MB}$ total) have SHA-256 digests:
 \begin{itemize}[leftmargin=*,nosep]
   \item \nolinkurl{branchA_r5b_exact24.json}:\\
   {\footnotesize\nolinkurl{f503886ed8501df5d9df84843c70a159fb3c1d15e12dedeed913119749cde9bb}}
