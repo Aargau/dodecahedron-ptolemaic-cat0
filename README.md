@@ -2,7 +2,7 @@
 
 Companion manuscript, standalone zero-float Python standard-library verifier, and exact rational degree-two certificates for:
 
-> **Justin Bronder**, *Sharp Ptolemaic and CAT(0) Metric Bounds on the Regular Dodecahedron and Classification of All 125 Maximizers* (December 2026).
+> **Justin Bronder**, *Sharp Ptolemaic and CAT(0) Metric Bounds on the Regular Dodecahedron and Classification of All 125 Maximizers* (December 17, 2026). Permanent Zenodo archive: `https://doi.org/10.5281/zenodo.25349081` (Hexagon preprint submitted Dec 17, 2026; Dec 16–17 priority screens clear).
 
 ---
 
